@@ -64,6 +64,10 @@ Nilai `id`, `n`, dan `start` di `data.js` adalah data terverifikasi dan tidak bo
 
 Palet utama navy, emerald, putih, dan soft gold. Ikon surah berupa bentuk benda, geometri, arsitektur, atau fenomena alam, tanpa figur manusia/hewan. SVG individual di `icons/surah/` dicerminkan dalam sprite `index.html` agar langsung tersedia tanpa permintaan tambahan. Ikon adalah penanda visual, bukan tafsir ayat. Pencarian dan filter offline hanya bekerja pada level aktif, sehingga proteksi PIN tetap berlaku. Progres target adalah jumlah surah target yang selesai didengarkan, bukan penilaian kemampuan hafal. Progress player menampilkan durasi ayat aktif.
 
+## Penyempurnaan tampilan v2
+
+Kartu surah kembali memakai enam warna pastel semantik yang lebih kuat, ikon besar, tata letak dua kolom pada ponsel, serta ayat berwarna sesuai kebutuhan mode fokus. Pemilihan level diringkas dalam panel yang dapat dibuka; seluruh aturan PIN tetap berlaku. Rilis ini memperbarui cache shell tanpa menghapus cache teks, font, atau audio yang kompatibel.
+
 ## Warna surah
 
 Field `sky` di `data.js` adalah identitas visual semantik (`dawn`, `sun`, `sky`, `garden`, `dusk`, `night`). Kartu dan halaman detail memakai token yang sama, sehingga warna suatu surah tetap konsisten walaupun filter level berubah.

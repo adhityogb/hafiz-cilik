@@ -676,6 +676,7 @@ function updateParentSecurityControls() {
 
 function activateLevel(levelKey) {
   resetHomeFilters(levelKey === 'focus' ? 'focus' : 'home');
+  $('levelPanel').open = false;
   state.level = levelKey;
   store.set('level', state.level);
   renderLevels();
@@ -828,10 +829,8 @@ function renderLevels() {
     <button class="chip ${locked ? 'chip--locked' : ''}" type="button" data-level="${l.key}" aria-pressed="${l.key === state.level}" ${locked ? 'aria-label="' + esc(l.label) + ', terkunci untuk anak"' : ''}>
       ${locked ? icon('i-lock', 'chip__lock') : ''}${esc(l.label)} <small>${esc(l.hint)}</small>
     </button>`).join('');
-  requestAnimationFrame(() => {
-    const active = $('levels').querySelector('[aria-pressed="true"]');
-    if (active) active.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'auto' });
-  });
+  const activeLevel = LEVELS.find(l => l.key === state.level);
+  $('levelCurrent').textContent = state.level === 'focus' ? 'Target Hafalan' : (activeLevel ? activeLevel.label : 'Semua surah');
 }
 
 
@@ -913,7 +912,7 @@ function renderGrid() {
   renderHomeChrome(hafal, scoped.length, list.length);
 
   if (!scoped.length && state.level === 'focus') {
-    $('grid').innerHTML = `<div class="empty-focus"><b>Belum ada target hafalan</b><span>Pilih surah di Pengaturan → Target Hafalan.</span></div>`;
+    $('grid').innerHTML = `<div class="empty-focus empty-target"><span class="empty-icon">${icon('i-book-open')}</span><b>Yuk, pilih surah pertama!</b><span>Minta orang tua memilih target hafalanmu.</span><button type="button" class="btn btn--go" data-empty-settings="true">Pilih target</button></div>`;
     return;
   }
 
@@ -935,8 +934,8 @@ function renderGrid() {
       </span>
       <span class="card__ar" dir="rtl" lang="ar">${esc(s.ar)}</span>
       <span class="card__name">${esc(s.name)}</span>
-      <span class="card__meta">${s.n} AYAT</span>
       <span class="card__meaning">${esc(s.meaning)}</span>
+      <span class="card__meta">${s.n} ayat</span>
     </button>`).join('');
 }
 
@@ -962,6 +961,7 @@ function openSurah(s) {
 
   $('viewHome').classList.add('hidden');
   $('viewSurah').classList.remove('hidden');
+  document.body.classList.add('is-surah');
   document.querySelectorAll('[data-nav]').forEach(b => b.removeAttribute('aria-current'));
   renderAudioProgress();
   window.scrollTo({ top: 0, behavior: 'auto' });
@@ -973,6 +973,7 @@ function openSurah(s) {
 function backHome() {
   stopAll();
   $('viewSurah').classList.add('hidden');
+  document.body.classList.remove('is-surah');
   $('viewHome').classList.remove('hidden');
   renderGrid();
   window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1419,6 +1420,10 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('button');
   if (!t) return;
 
+  if (t.dataset.emptySettings) {
+    requestParentSettings();
+    return;
+  }
   if (t.dataset.nav) {
     if (!$('viewSurah').classList.contains('hidden')) backHome();
     const nav = t.dataset.nav;
@@ -1725,7 +1730,7 @@ window.addEventListener('appinstalled', () => {
 });
 
 const installButton = $('btnInstall');
-installButton.textContent = 'Install Aplikasi';
+installButton.textContent = 'Pasang';
 installButton.addEventListener('click', event => requestInstall(event.currentTarget));
 
 const dismissInstallButton = $('btnDismissInstall');

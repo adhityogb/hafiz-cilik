@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Amiri+Quran&display=swap">
 
-<link rel="stylesheet" href="./app.css?v=20261129ui1">
+<link rel="stylesheet" href="./app.css?v=20261129ui2">
 </head>
 <body>
 
@@ -122,18 +122,22 @@
   <!-- ====================== layar 1: pilih surah ====================== -->
   <main id="viewHome">
     <section class="goal" aria-labelledby="goalTitle">
-      <span class="goal__icon"><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg></span>
+      <span class="goal__icon" aria-hidden="true"><svg class="ico"><use href="#i-book-open"></use></svg><svg class="goal__spark"><use href="#i-star"></use></svg></span>
       <div class="goal__body"><h2 id="goalTitle">Target hafalan</h2><p id="goalSummary">Belum ada surah dipilih</p><div class="goal__track"><progress id="goalProgress" max="1" value="0" aria-label="Surah target selesai didengarkan"></progress><span id="goalCount">0 / 0</span></div></div>
     </section>
-    <div class="lede"><h2>Pilih surah</h2><p id="scopeSummary">Dengar, ulangi, dan hafalkan</p></div>
-    <label class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" id="surahSearch" placeholder="Cari surah" aria-label="Cari surah dalam level aktif" autocomplete="off"></label>
+    <div class="lede"><div><h2>Pilih surah</h2><p id="scopeSummary">Dengar, ulangi, dan hafalkan</p></div></div>
+    <details class="levels-wrap" id="levelPanel">
+      <summary><span class="level-label">Panjang surah</span><span id="levelCurrent">Target Hafalan</span><svg class="ico level-chevron" aria-hidden="true"><use href="#i-chev"></use></svg></summary>
+      <div class="levels" id="levels" role="group" aria-label="Pilih panjang surah"></div>
+    </details>
+    <label class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" id="surahSearch" placeholder="Cari nama surah…" aria-label="Cari surah dalam level aktif" autocomplete="off"></label>
     <div class="home-filters" role="group" aria-label="Filter surah dalam level aktif">
       <button type="button" class="chip" data-filter="all" aria-pressed="true">Semua</button>
       <button type="button" class="chip" data-filter="unfinished" aria-pressed="false">Belum selesai</button>
       <button type="button" class="chip" data-filter="offline" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg> Offline</button>
     </div>
 
-    <div class="levels-wrap"><div class="levels" id="levels" role="group" aria-label="Pilih panjang surah"></div></div>
+
 
     <section class="install-banner hidden" id="installBanner" aria-label="Pasang HafizKu di layar utama">
       <span class="install-banner__icon" aria-hidden="true"><img src="./icons/icon-192.png" alt=""></span>
@@ -147,7 +151,7 @@
 
   <!-- ====================== layar 2: pemutar ====================== -->
   <main id="viewSurah" class="hidden">
-    <div class="detail-heading"><button class="btn btn--icon" id="btnBack" type="button" aria-label="Kembali ke daftar surah"><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg></button><span>Hafalan surah</span></div>
+    <div class="detail-heading"><button class="btn btn--icon" id="btnBack" type="button" aria-label="Kembali ke daftar surah"><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg></button><span>Hafalan surah</span><span class="detail-brand"><img src="./icons/icon-192.png" alt=""><b>Hafiz<span>Ku</span></b></span></div>
     <section class="hero" id="hero">
       <svg class="hero__sym" id="heroSym" aria-hidden="true"><use href="#s-falaq"></use></svg>
       <div class="hero__text">
@@ -377,7 +381,7 @@
   <span id="toastText"></span>
 </div>
 
-<script src="./data.js?v=20261129ui1"></script>
-<script src="./app.js?v=20261129ui1"></script>
+<script src="./data.js?v=20261129ui2"></script>
+<script src="./app.js?v=20261129ui2"></script>
 </body>
 </html>
