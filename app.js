@@ -969,21 +969,24 @@ function renderGrid() {
   $('grid').innerHTML = list.map(s => `
     <button class="card card--${surahTheme(s)}" type="button" data-id="${s.id}">
       <span class="card__head">
-        <img class="card__sym" src="${surahArt(s)}" alt="" width="144" height="144" decoding="async">
-        <span class="card__grow"></span>
-        <span class="card__badges">
+        <span class="card__labels">
+          <span class="card__no">${s.id}</span>
+          <span class="card__badges">
           ${hafal.has(s.id) ? `<span class="card__badge">${icon('i-check')}<span class="sr-only">Sudah pernah selesai</span></span>` : ''}
           ${FEATURES.memorizationMarker && getMarker(s.id) ? `<span class="card__badge card__badge--marker">${icon('i-bookmark')}<span>Ayat ${getMarker(s.id)}</span></span>` : ''}
           ${surahSaved(s) ? `<span class="card__badge">${icon('i-saved')}<span class="sr-only">Tersimpan, bisa tanpa internet</span></span>` : ''}
+          </span>
         </span>
-        <span class="card__no">${s.id}</span>
+        <span class="card__art">
+          <img class="card__sym" src="${surahArt(s)}" alt="" width="144" height="144" decoding="async">
+        </span>
       </span>
       <span class="card__copy">
         <span class="card__ar" dir="rtl" lang="ar">${esc(s.ar)}</span>
         <span class="card__name">${esc(s.name)}</span>
         <span class="card__meaning">${esc(s.meaning)}</span>
       </span>
-      <span class="card__meta">${s.n} ayat</span>
+      <span class="card__meta"><span>${s.n} ayat</span>${icon('i-chev','ico card__chev')}</span>
     </button>`).join('');
 }
 
@@ -1000,6 +1003,7 @@ function openSurah(s) {
   $('heroSym').src = surahArt(s);
   $('artNote').open = false;
   $('artExplanation').textContent = SURAH_ART_NOTES[s.id] || '';
+  $('heroNumber').textContent = 'Surah ' + s.id;
   $('heroAr').textContent = s.ar;
   $('heroName').textContent = s.name;
   $('heroMeta').textContent = `${s.n} ayat · ${s.meaning}`;

@@ -1,7 +1,7 @@
 /* HafizKu — service worker: shell, teks, font, dan audio offline. */
 importScripts('./data.js');
 // Suffix rilis dipisahkan dari APP_VERSION agar paket ikon bisa dipaksa refresh.
-const VERSION = APP_VERSION + '-bright-icon-v5-20261129';
+const VERSION = APP_VERSION + '-surah-layout-v6-20261129';
 const SHELL = 'hafiz-shell-' + VERSION;
 // Preserve the existing compatible text and font caches during this visual-only release.
 const CONTENT_VERSION = APP_VERSION + '-emerald-ui-v1-20261129';
@@ -12,7 +12,7 @@ const LEGACY_AUDIO = ['hafiz-audio-v1'];
 const SURAH_ICON_CACHE_FILES = ['./icons/surah/078-an-naba.svg','./icons/surah/079-an-naziat.svg','./icons/surah/080-abasa.svg','./icons/surah/081-at-takwir.svg','./icons/surah/082-al-infithar.svg','./icons/surah/083-al-muthaffifin.svg','./icons/surah/084-al-insyiqaq.svg','./icons/surah/085-al-buruj.svg','./icons/surah/086-ath-thariq.svg','./icons/surah/087-al-ala.svg','./icons/surah/088-al-ghasyiyah.svg','./icons/surah/089-al-fajr.svg','./icons/surah/090-al-balad.svg','./icons/surah/091-asy-syams.svg','./icons/surah/092-al-lail.svg','./icons/surah/093-adh-dhuha.svg','./icons/surah/094-asy-syarh.svg','./icons/surah/095-at-tin.svg','./icons/surah/096-al-alaq.svg','./icons/surah/097-al-qadr.svg','./icons/surah/098-al-bayyinah.svg','./icons/surah/099-az-zalzalah.svg','./icons/surah/100-al-adiyat.svg','./icons/surah/101-al-qariah.svg','./icons/surah/102-at-takatsur.svg','./icons/surah/103-al-asr.svg','./icons/surah/104-al-humazah.svg','./icons/surah/105-al-fil.svg','./icons/surah/106-quraisy.svg','./icons/surah/107-al-maun.svg','./icons/surah/108-al-kautsar.svg','./icons/surah/109-al-kafirun.svg','./icons/surah/110-an-nasr.svg','./icons/surah/111-al-masad.svg','./icons/surah/112-al-ikhlas.svg','./icons/surah/113-al-falaq.svg','./icons/surah/114-an-nas.svg'];
 const UNIQUE_ART_CACHE_FILES = Array.from({length:37}, (_, i) => './icons/surah-unique/' + String(78+i).padStart(3,'0') + '.webp');
 const SHELL_FILES = [
-  './','./index.html','./app.css?v=20261129ui5','./ui-v4.css?v=20261129ui5','./app.js?v=20261129ui5','./data.js?v=20261129ui5','./manifest.webmanifest','./manifest.webmanifest?v=20261129ui5',
+  './','./index.html','./app.css?v=20261129ui6','./ui-v4.css?v=20261129ui6','./app.js?v=20261129ui6','./data.js?v=20261129ui6','./manifest.webmanifest','./manifest.webmanifest?v=20261129ui6',
   './icons/favicon-48-v5.png','./icons/apple-touch-icon-v5.png','./icons/icon-192-v5.png','./icons/icon-512-v5.png','./icons/icon-maskable-512-v5.png',
   './icons/brand.svg','./icons/header-art.svg',
   './icons/reference/brand-mark-transparent.png',

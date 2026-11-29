@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Deterministic browser QA: real app HTML/CSS/assets and production render functions.
+
+External audio/text fetches and account state are isolated from this layout test.
+No package installation is required; GitHub-hosted Ubuntu runners ship Chrome.
+"""
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+chrome = next((shutil.which(x) for x in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser") if shutil.which(x)), None)
+if not chrome:
+    raise SystemExit("Chrome/Chromium required for layout QA")
+
+app = (ROOT / "app.js").read_text()
+index = (ROOT / "index.html").read_text()
+render = app[app.index("const SURAH_ART_THEMES"):app.index("function renderSegs")]
+setup = r"""
+const $ = id => document.getElementById(id);
+const state = {level:'all', focus:new Set([114,113,112]), verses:[]};
+const store = {get:(key, fallback)=>key==='hafal'?[114,105]:fallback};
+const FEATURES = {memorizationMarker:false};
+const icon = (id, cls='ico') => '<svg class="'+cls+'" aria-hidden="true"><use href="#'+id+'"></use></svg>';
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const surahSaved = s => s.id===114 || s.id===113;
+const stopAll=()=>{}, renderSegs=()=>{}, renderVerses=()=>{}, renderMarkerSummary=()=>{}, updateSaveBtn=()=>{}, renderAudioProgress=()=>{}, loadText=()=>{};
+"""
+checks = r"""
+renderGrid();
+window.runLayoutQA = function() {
+  const rect = e => e.getBoundingClientRect();
+  const assert = (ok,msg) => {if(!ok) throw new Error(innerWidth+'px: '+msg);};
+  const close = (a,b) => Math.abs(a-b)<1.5;
+  const cards = [...document.querySelectorAll('#grid .card')];
+  assert(cards.length===37,'37 cards');
+  const artPaths=new Set(), artBounds=new Map();
+  const expectedHeight=rect(cards[0]).height;
+  const gridRect=rect($('grid'));
+  for (const card of cards) {
+    const id=+card.dataset.id;
+    const labels=rect(card.querySelector('.card__labels'));
+    const art=rect(card.querySelector('.card__art'));
+    const copy=rect(card.querySelector('.card__copy'));
+    const footer=rect(card.querySelector('.card__meta'));
+    const box=rect(card);
+    const img=card.querySelector('.card__sym');
+    const ir=rect(img);
+    assert(img.complete && img.naturalWidth===144 && img.naturalHeight===144,'loaded artwork '+id);
+    artPaths.add(img.getAttribute('src'));
+    assert(labels.bottom<=art.top+1 && art.bottom<=copy.top+1 && copy.bottom<=footer.top+1,'separate regions '+id);
+    assert(box.left>=gridRect.left-1 && box.right<=gridRect.right+1,'card within grid '+id);
+    assert(close(box.height,expectedHeight),'consistent card height '+id);
+    assert(close((art.left+art.right)/2,(ir.left+ir.right)/2) && close((art.top+art.bottom)/2,(ir.top+ir.bottom)/2),'centered icon '+id);
+    for(const sel of ['.card__copy','.card__ar','.card__name','.card__meaning']){
+      const e=card.querySelector(sel);
+      assert(e.scrollWidth<=e.clientWidth+2,'no horizontal clipping '+id+' '+sel);
+    }
+    // Check visible artwork rather than the square transparent canvas.
+    const canvas=document.createElement('canvas');canvas.width=144;canvas.height=144;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+    const pixels=ctx.getImageData(0,0,144,144).data;
+    let left=144,top=144,right=0,bottom=0;
+    for(let y=0;y<144;y++)for(let x=0;x<144;x++)if(pixels[(y*144+x)*4+3]>30){
+      left=Math.min(left,x);right=Math.max(right,x+1);top=Math.min(top,y);bottom=Math.max(bottom,y+1);
+    }
+    assert(right>left && bottom>top,'nonempty artwork '+id);
+    artBounds.set(id,{left,top,right,bottom});
+    assert(ir.left+left*ir.width/144>=art.left-1.5 && ir.right-(144-right)*ir.width/144<=art.right+1.5 &&
+      ir.top+top*ir.height/144>=art.top-1.5 && ir.bottom-(144-bottom)*ir.height/144<=art.bottom+1.5,'visible artwork fits '+id);
+  }
+  assert(artPaths.size===37,'unique artwork paths');
+  const columns=cards.filter(c=>close(rect(c).top,rect(cards[0]).top)).length;
+  assert(columns===(innerWidth<=620?2:innerWidth<=760?3:4),'responsive columns '+columns);
+  for(const s of SURAHS){
+    openSurah(s);
+    const visual=rect(document.querySelector('.hero__visual'));
+    const identity=rect(document.querySelector('.hero__text'));
+    const hero=rect($('hero'));
+    const ir=rect($('heroSym'));
+    const b=artBounds.get(s.id);
+    assert(visual.right<=identity.left+1,'detail artwork and text do not overlap '+s.id);
+    assert(visual.left>=hero.left && identity.right<=hero.right+1,'detail within hero '+s.id);
+    assert(close((ir.left+ir.right)/2,(visual.left+visual.right)/2),'centered detail artwork '+s.id);
+    assert(ir.left+b.left*ir.width/144>=visual.left-1.5 && ir.right-(144-b.right)*ir.width/144<=visual.right+1.5 &&
+      ir.top+b.top*ir.height/144>=visual.top-1.5 && ir.bottom-(144-b.bottom)*ir.height/144<=visual.bottom+1.5,'visible detail artwork fits '+s.id);
+    assert($('heroSym').getAttribute('src')===surahArt(s) && $('heroNumber').textContent==='Surah '+s.id,'correct detail identity '+s.id);
+    assert($('heroName').textContent===s.name && $('heroAr').textContent===s.ar,'correct detail text '+s.id);
+    for(const id of ['heroAr','heroName','heroMeta']){
+      const e=$(id);assert(e.scrollWidth<=e.clientWidth+2,'no detail text clipping '+s.id+' '+id);
+    }
+  }
+  backHome();
+  state.level='focus';homeQuery='110';renderGrid();
+  assert(!$('grid').querySelector('[data-id]'),'search stays inside selected scope');
+  return 'PASS '+innerWidth+'px: 37 cards and 37 details';
+};
+"""
+# Use actual index and stylesheet cascade, but block external font requests for deterministic testing.
+# Local browser fallback fonts are intentionally tested, not remote network availability.
+frame = re.sub(r'<link[^>]+https://fonts\.[^>]+>', '', index)
+frame, replaced = re.subn(r'<script src="\./app\.js\?v=[^"]+"></script>', lambda _: '<script>'+setup+render+checks+'</script>', frame)
+assert replaced==1, 'app script anchor missing'
+
+runner = """<!doctype html><meta charset="utf-8"><body><pre id="result">PENDING</pre><script>
+const widths=[320,390,430,768];
+Promise.all(widths.map(width=>new Promise(resolve=>{
+  const frame=document.createElement('iframe');
+  frame.style.cssText='display:block;border:0;width:'+width+'px;height:900px';
+  frame.onload=()=>{try{resolve(frame.contentWindow.runLayoutQA())}catch(error){resolve('FAIL '+width+'px: '+error.message)}};
+  frame.src='/__layout_frame?width='+width;document.body.append(frame);
+}))).then(results=>{
+  document.getElementById('result').textContent=results.join(' | ');
+  document.body.dataset.result=results.every(s=>s.startsWith('PASS '))?'pass':'fail';
+});
+</script></body>"""
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,directory=str(ROOT),**kwargs)
+    def log_message(self,*args):
+        pass
+    def do_GET(self):
+        if self.path.startswith('/__layout_frame'):
+            body=frame.encode()
+        elif self.path.startswith('/__layout_test'):
+            body=runner.encode()
+        else:
+            return super().do_GET()
+        self.send_response(200)
+        self.send_header('Content-Type','text/html; charset=utf-8')
+        self.send_header('Content-Length',str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+Thread(target=server.serve_forever,daemon=True).start()
+try:
+    with TemporaryDirectory() as profile:
+        result=subprocess.run([
+            chrome,'--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu',
+            '--disable-background-networking','--no-first-run','--no-default-browser-check',
+            '--user-data-dir='+profile,'--window-size=1024,900','--virtual-time-budget=12000','--dump-dom',
+            f'http://127.0.0.1:{server.server_port}/__layout_test'
+        ],capture_output=True,text=True,timeout=60)
+        output=result.stdout
+        message=re.search(r'<pre id="result">([^<]*)</pre>',output)
+        print(message.group(1) if message else output[-2000:])
+        if result.returncode or 'data-result="pass"' not in output:
+            print(result.stderr[-2000:],file=sys.stderr)
+            sys.exit(1)
+finally:
+    server.shutdown()

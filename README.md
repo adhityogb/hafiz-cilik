@@ -76,6 +76,10 @@ Aplikasi memakai paket artwork yang diekstrak dari brand board yang disetujui pe
 
 Seluruh 37 surah Juz 30 memakai 37 file WebP berbeda di `icons/surah-unique/078.webp` hingga `114.webp`. Pemetaan memakai nomor surah secara langsung agar tidak ada pengulangan kategori. Ikon An-Nas menggambarkan seorang anak dari belakang tanpa fitur wajah dan perisai sebagai simbol perlindungan. Al-Falaq memakai lanskap fajar yang berbeda dari Adh-Dhuha dan Al-Fajr; Al-Fil memakai jejak gajah, bukan figur hewan. Aset berasal dari papan ilustrasi yang disetujui pengguna, dengan transparansi, ukuran dan padding konsisten. Penjelasan singkat pada panel Makna ilustrasi adalah pengingat tema, bukan tafsir lengkap. Seluruh aset baru di-precache; cache audio, font, dan teks serta data Quran dipertahankan. Lapisan UI v4 berada di `ui-v4.css`.
 
+## Layout v6
+
+Nomor surah dan status (selesai/offline) dipisahkan ke baris atas kartu. Ilustrasi 144 × 144 yang sama memiliki ruang khusus dan diperbesar secara responsif; transparansi asli, proporsi dan 37 file unik dipertahankan. Nama Arab, nama Latin, arti dan jumlah ayat memiliki area sendiri, dengan footer navigasi. Detail surah menggunakan panel ilustrasi berwarna pastel di sebelah kolom identitas (nomor, Arab, Latin, jumlah ayat dan arti). Seluruh kontrol hafalan, PIN, teks dan audio offline tetap sama. Layout ponsel dua kolom, termasuk lebar 320 px. Cache shell diperbarui tanpa mengganti cache konten.
+
 ## Warna surah
 
 Tema visual ditentukan oleh pemetaan `SURAH_ART_THEMES` (dengan field `sky` lama sebagai fallback). Kartu dan halaman detail memakai token yang sama, sehingga warna suatu surah tetap konsisten walaupun filter level berubah.

@@ -16,14 +16,14 @@
     window.dispatchEvent(new Event('installready'));
   });
 </script>
-<link rel="manifest" href="./manifest.webmanifest?v=20261129ui5">
+<link rel="manifest" href="./manifest.webmanifest?v=20261129ui6">
 <link rel="icon" href="./icons/favicon-48-v5.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-v5.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Amiri+Quran&display=swap">
 
-<link rel="stylesheet" href="./app.css?v=20261129ui5">
-<link rel="stylesheet" href="./ui-v4.css?v=20261129ui5">
+<link rel="stylesheet" href="./app.css?v=20261129ui6">
+<link rel="stylesheet" href="./ui-v4.css?v=20261129ui6">
 </head>
 <body>
 
@@ -156,12 +156,15 @@
   <main id="viewSurah" class="hidden">
     <div class="detail-heading"><button class="btn btn--icon" id="btnBack" type="button" aria-label="Kembali ke daftar surah"><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg></button><span>Hafalan surah</span><span class="detail-brand"><img class="detail-mark" src="./icons/icon-192-v5.png" alt=""><img class="detail-wordmark" src="./icons/reference/wordmark-transparent.png" alt="HafizKu"></span></div>
     <section class="hero" id="hero">
-      <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp" width="144" height="144" alt="">
+      <div class="hero__visual" aria-hidden="true">
+        <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp" width="144" height="144" alt="">
+      </div>
       <div class="hero__text">
+        <span class="hero__number" id="heroNumber">Surah 114</span>
+        <p class="hero__ar" id="heroAr" dir="rtl" lang="ar">الناس</p>
         <h2 id="heroName">An-Nas</h2>
         <p class="hero__meta" id="heroMeta">6 ayat · Manusia</p>
       </div>
-      <p class="hero__ar" id="heroAr" dir="rtl">الناس</p>
       <div class="meter hidden hero__wide" id="saveMeter"><i id="saveBar"></i></div>
     </section>
     <div class="bar">
@@ -388,7 +391,7 @@
   <span id="toastText"></span>
 </div>
 
-<script src="./data.js?v=20261129ui5"></script>
-<script src="./app.js?v=20261129ui5"></script>
+<script src="./data.js?v=20261129ui6"></script>
+<script src="./app.js?v=20261129ui6"></script>
 </body>
 </html>

@@ -148,6 +148,9 @@ jobs:
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
 
+      - name: Test responsive surah layout in Chromium
+        run: python3 tests/check-layout.py
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
