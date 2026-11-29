@@ -16,7 +16,7 @@ Repo ini **langsung berisi source aplikasi**. Tidak ada framework, bundler, npm,
 | `data.js` | data Juz 30 + konfigurasi runtime bersama |
 | `sw.js` | service worker offline-first |
 | `manifest.webmanifest` | metadata PWA |
-| `icons/` | ikon PWA yang sudah jadi |
+| `icons/` | logo PWA navy–emerald–gold, ilustrasi header, dan 37 ikon surah duotone |
 
 Semua aset aplikasi memakai path relatif `./`, sehingga aman di subfolder GitHub Pages.
 
@@ -59,6 +59,10 @@ Service worker hanya menyajikan cache audio yang berupa full response 200. Jika 
 Nilai `id`, `n`, dan `start` di `data.js` adalah data terverifikasi dan tidak boleh diubah sembarangan. CI menghitung fingerprint khusus untuk ketiga field itu dan gagal bila ada perubahan yang tidak disengaja.
 
 `loadText()` memakai API Al-Qur'an hanya untuk teks Arab/latin/terjemahan. Bila nomor global dari API berbeda dengan data lokal, aplikasi mencatat peringatan integritas di console; pemetaan audio surah:ayat tidak diubah.
+
+## Identitas visual (November 2026)
+
+Palet utama navy, emerald, putih, dan soft gold. Ikon surah berupa bentuk benda, geometri, arsitektur, atau fenomena alam, tanpa figur manusia/hewan. SVG individual di `icons/surah/` dicerminkan dalam sprite `index.html` agar langsung tersedia tanpa permintaan tambahan. Ikon adalah penanda visual, bukan tafsir ayat. Pencarian dan filter offline hanya bekerja pada level aktif, sehingga proteksi PIN tetap berlaku. Progres target adalah jumlah surah target yang selesai didengarkan, bukan penilaian kemampuan hafal. Progress player menampilkan durasi ayat aktif.
 
 ## Warna surah
 

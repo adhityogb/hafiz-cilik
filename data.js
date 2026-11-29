@@ -1,9 +1,9 @@
 /* Hafizku — data Juz 30 (surah 78–114)
  *
  * Ikon surat disimpan sebagai 37 file SVG individual di icons/surah/.
- * Sprite kecil di bawah hanya menjadi jembatan untuk API ikon lama di app.js,
- * jadi card dan hero tidak perlu dirombak. Setiap SVG memakai currentColor agar
- * warna ikon otomatis mengikuti warna card masing-masing surat.
+ * Sprite lengkap yang dicerminkan di index.html menjamin ikon langsung tersedia,
+ * termasuk saat offline. Loader ini tetap menjadi fallback. Semua SVG memakai
+ * bentuk geometris/benda, tanpa figur manusia atau hewan.
  */
 const SURAHS = [
   { id: 114, name: "An-Nas"          , ar: "الناس"     , meaning: "Manusia"              , start: 6231, n: 6 , sym: "nas"          , sky: "sky" },
