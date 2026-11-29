@@ -16,14 +16,14 @@
     window.dispatchEvent(new Event('installready'));
   });
 </script>
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icons/favicon-48.png" sizes="48x48" type="image/png">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest?v=20261129ui5">
+<link rel="icon" href="./icons/favicon-48-v5.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-v5.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Amiri+Quran&display=swap">
 
-<link rel="stylesheet" href="./app.css?v=20261129ui4">
-<link rel="stylesheet" href="./ui-v4.css?v=20261129ui4">
+<link rel="stylesheet" href="./app.css?v=20261129ui5">
+<link rel="stylesheet" href="./ui-v4.css?v=20261129ui5">
 </head>
 <body>
 
@@ -106,7 +106,7 @@
   <!-- ====================== header ====================== -->
   <header class="top">
     <div class="brand">
-      <div class="brand__mark" aria-hidden="true"><img src="./icons/reference/brand-mark-transparent.png" alt="" width="289" height="267"></div>
+      <div class="brand__mark" aria-hidden="true"><img src="./icons/icon-192-v5.png" alt="" width="192" height="192"></div>
       <div class="brand__type">
         <h1 class="brand__name"><img src="./icons/reference/wordmark-transparent.png" alt="HafizKu" width="495" height="121"></h1>
         <p class="brand__sub">Juz 30 · dengar, ulang, hafal</p>
@@ -143,7 +143,7 @@
 
 
     <section class="install-banner hidden" id="installBanner" aria-label="Pasang HafizKu di layar utama">
-      <span class="install-banner__icon" aria-hidden="true"><img src="./icons/icon-192.png" alt=""></span>
+      <span class="install-banner__icon" aria-hidden="true"><img src="./icons/icon-192-v5.png" alt=""></span>
       <span class="install-banner__text"><b>Buka HafizKu lebih cepat</b><span>Pasang sekali, lalu buka langsung dari layar utama.</span></span>
       <button class="btn install-banner__action" id="btnInstall" type="button">Pasang di Layar Utama</button>
       <button class="install-banner__close" id="btnDismissInstall" type="button" aria-label="Tutup tawaran pemasangan">×</button>
@@ -154,7 +154,7 @@
 
   <!-- ====================== layar 2: pemutar ====================== -->
   <main id="viewSurah" class="hidden">
-    <div class="detail-heading"><button class="btn btn--icon" id="btnBack" type="button" aria-label="Kembali ke daftar surah"><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg></button><span>Hafalan surah</span><span class="detail-brand"><img class="detail-mark" src="./icons/reference/brand-mark-transparent.png" alt=""><img class="detail-wordmark" src="./icons/reference/wordmark-transparent.png" alt="HafizKu"></span></div>
+    <div class="detail-heading"><button class="btn btn--icon" id="btnBack" type="button" aria-label="Kembali ke daftar surah"><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg></button><span>Hafalan surah</span><span class="detail-brand"><img class="detail-mark" src="./icons/icon-192-v5.png" alt=""><img class="detail-wordmark" src="./icons/reference/wordmark-transparent.png" alt="HafizKu"></span></div>
     <section class="hero" id="hero">
       <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp" width="144" height="144" alt="">
       <div class="hero__text">
@@ -388,7 +388,7 @@
   <span id="toastText"></span>
 </div>
 
-<script src="./data.js?v=20261129ui4"></script>
-<script src="./app.js?v=20261129ui4"></script>
+<script src="./data.js?v=20261129ui5"></script>
+<script src="./app.js?v=20261129ui5"></script>
 </body>
 </html>
