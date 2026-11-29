@@ -875,6 +875,161 @@ function surahSaved(s) {
 }
 
 // Search and offline filters never widen the PIN-approved level.
+// Original raster artwork from the approved HafizKu reference kit.
+// These 15 reusable visual categories are mnemonic cues, not verse interpretation.
+// No representations of Allah, angels, prophets, or complete humans/animals.
+const REFERENCE_ART = Object.freeze({
+  "78": [
+    "mountains",
+    "sky"
+  ],
+  "79": [
+    "geometry",
+    "night"
+  ],
+  "80": [
+    "book",
+    "garden"
+  ],
+  "81": [
+    "sunrise",
+    "dawn"
+  ],
+  "82": [
+    "cloud",
+    "sky"
+  ],
+  "83": [
+    "scales",
+    "sun"
+  ],
+  "84": [
+    "cloud",
+    "dusk"
+  ],
+  "85": [
+    "light",
+    "dusk"
+  ],
+  "86": [
+    "light",
+    "night"
+  ],
+  "87": [
+    "book",
+    "sky"
+  ],
+  "88": [
+    "scales",
+    "night"
+  ],
+  "89": [
+    "sunrise",
+    "dawn"
+  ],
+  "90": [
+    "settlement",
+    "dawn"
+  ],
+  "91": [
+    "sunrise",
+    "sun"
+  ],
+  "92": [
+    "moon",
+    "night"
+  ],
+  "93": [
+    "sunrise",
+    "sun"
+  ],
+  "94": [
+    "light",
+    "garden"
+  ],
+  "95": [
+    "leaf",
+    "garden"
+  ],
+  "96": [
+    "book",
+    "sky"
+  ],
+  "97": [
+    "moon",
+    "night"
+  ],
+  "98": [
+    "book",
+    "sky"
+  ],
+  "99": [
+    "mountains",
+    "dusk"
+  ],
+  "100": [
+    "footprints",
+    "dawn"
+  ],
+  "101": [
+    "scales",
+    "night"
+  ],
+  "102": [
+    "scales",
+    "dawn"
+  ],
+  "103": [
+    "clock",
+    "sun"
+  ],
+  "104": [
+    "geometry",
+    "dusk"
+  ],
+  "105": [
+    "kaaba",
+    "dawn"
+  ],
+  "106": [
+    "kaaba",
+    "sun"
+  ],
+  "107": [
+    "book",
+    "garden"
+  ],
+  "108": [
+    "water",
+    "sky"
+  ],
+  "109": [
+    "book",
+    "dusk"
+  ],
+  "110": [
+    "arch",
+    "garden"
+  ],
+  "111": [
+    "leaf",
+    "dawn"
+  ],
+  "112": [
+    "geometry",
+    "dusk"
+  ],
+  "113": [
+    "sunrise",
+    "dawn"
+  ],
+  "114": [
+    "settlement",
+    "garden"
+  ]
+});
+function surahArt(s) { return './icons/reference/' + (REFERENCE_ART[s.id] || ['book'])[0] + '.webp'; }
+function surahTheme(s) { return (REFERENCE_ART[s.id] || ['book', s.sky])[1]; }
 let homeFilter = 'all';
 let homeNav = 'home';
 let homeQuery = '';
@@ -912,7 +1067,7 @@ function renderGrid() {
   renderHomeChrome(hafal, scoped.length, list.length);
 
   if (!scoped.length && state.level === 'focus') {
-    $('grid').innerHTML = `<div class="empty-focus empty-target"><span class="empty-icon">${icon('i-book-open')}</span><b>Yuk, pilih surah pertama!</b><span>Minta orang tua memilih target hafalanmu.</span><button type="button" class="btn btn--go" data-empty-settings="true">Pilih target</button></div>`;
+    $('grid').innerHTML = `<div class="empty-focus empty-target"><img class="empty-icon" src="./icons/reference/book.webp" width="128" height="128" alt=""><b>Yuk, pilih surah pertama!</b><span>Minta orang tua memilih target hafalanmu.</span><button type="button" class="btn btn--go" data-empty-settings="true">Pilih target</button></div>`;
     return;
   }
 
@@ -921,9 +1076,9 @@ function renderGrid() {
     return;
   }
   $('grid').innerHTML = list.map(s => `
-    <button class="card card--${s.sky}" type="button" data-id="${s.id}">
+    <button class="card card--${surahTheme(s)}" type="button" data-id="${s.id}">
       <span class="card__head">
-        ${icon('s-' + s.sym, 'card__sym')}
+        <img class="card__sym" src="${surahArt(s)}" alt="" width="128" height="128" decoding="async">
         <span class="card__grow"></span>
         <span class="card__badges">
           ${hafal.has(s.id) ? `<span class="card__badge">${icon('i-check')}<span class="sr-only">Sudah pernah selesai</span></span>` : ''}
@@ -947,9 +1102,9 @@ function openSurah(s) {
 
   const view = $('viewSurah');
   view.classList.remove('card--dawn', 'card--sun', 'card--sky', 'card--garden', 'card--dusk', 'card--night');
-  view.classList.add('card--' + s.sky);
-  $('hero').className = 'hero card--' + s.sky;
-  $('heroSym').innerHTML = `<use href="#s-${s.sym}"></use>`;
+  view.classList.add('card--' + surahTheme(s));
+  $('hero').className = 'hero card--' + surahTheme(s);
+  $('heroSym').src = surahArt(s);
   $('heroAr').textContent = s.ar;
   $('heroName').textContent = s.name;
   $('heroMeta').textContent = `${s.n} ayat · ${s.meaning}`;

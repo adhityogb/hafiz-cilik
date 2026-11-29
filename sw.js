@@ -1,7 +1,7 @@
 /* HafizKu — service worker: shell, teks, font, dan audio offline. */
 importScripts('./data.js');
 // Suffix rilis dipisahkan dari APP_VERSION agar paket ikon bisa dipaksa refresh.
-const VERSION = APP_VERSION + '-playful-ui-v2-20261129';
+const VERSION = APP_VERSION + '-reference-art-v3-20261129';
 const SHELL = 'hafiz-shell-' + VERSION;
 // Preserve the existing compatible text and font caches during this visual-only release.
 const CONTENT_VERSION = APP_VERSION + '-emerald-ui-v1-20261129';
@@ -11,12 +11,32 @@ const AUDIO = AUDIO_CACHE_NAME;
 const LEGACY_AUDIO = ['hafiz-audio-v1'];
 const SURAH_ICON_CACHE_FILES = ['./icons/surah/078-an-naba.svg','./icons/surah/079-an-naziat.svg','./icons/surah/080-abasa.svg','./icons/surah/081-at-takwir.svg','./icons/surah/082-al-infithar.svg','./icons/surah/083-al-muthaffifin.svg','./icons/surah/084-al-insyiqaq.svg','./icons/surah/085-al-buruj.svg','./icons/surah/086-ath-thariq.svg','./icons/surah/087-al-ala.svg','./icons/surah/088-al-ghasyiyah.svg','./icons/surah/089-al-fajr.svg','./icons/surah/090-al-balad.svg','./icons/surah/091-asy-syams.svg','./icons/surah/092-al-lail.svg','./icons/surah/093-adh-dhuha.svg','./icons/surah/094-asy-syarh.svg','./icons/surah/095-at-tin.svg','./icons/surah/096-al-alaq.svg','./icons/surah/097-al-qadr.svg','./icons/surah/098-al-bayyinah.svg','./icons/surah/099-az-zalzalah.svg','./icons/surah/100-al-adiyat.svg','./icons/surah/101-al-qariah.svg','./icons/surah/102-at-takatsur.svg','./icons/surah/103-al-asr.svg','./icons/surah/104-al-humazah.svg','./icons/surah/105-al-fil.svg','./icons/surah/106-quraisy.svg','./icons/surah/107-al-maun.svg','./icons/surah/108-al-kautsar.svg','./icons/surah/109-al-kafirun.svg','./icons/surah/110-an-nasr.svg','./icons/surah/111-al-masad.svg','./icons/surah/112-al-ikhlas.svg','./icons/surah/113-al-falaq.svg','./icons/surah/114-an-nas.svg'];
 const SHELL_FILES = [
-  './','./index.html','./app.css?v=20261129ui2','./app.js?v=20261129ui2','./data.js?v=20261129ui2','./manifest.webmanifest',
+  './','./index.html','./app.css?v=20261129ui3','./app.js?v=20261129ui3','./data.js?v=20261129ui3','./manifest.webmanifest',
   './icons/favicon-48.png','./icons/apple-touch-icon.png','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png',
   './icons/brand.svg','./icons/header-art.svg',
+  './icons/reference/brand-mark-transparent.png',
+  './icons/reference/wordmark-transparent.png',
+  './icons/reference/header-illustration.webp',
+  './icons/reference/brand-tokens.json',
+  './icons/reference/icons-atlas-96.webp',
+  './icons/reference/cloud.webp',
+  './icons/reference/footprints.webp',
+  './icons/reference/clock.webp',
+  './icons/reference/sunrise.webp',
+  './icons/reference/water.webp',
+  './icons/reference/scales.webp',
+  './icons/reference/moon.webp',
+  './icons/reference/book.webp',
+  './icons/reference/mountains.webp',
+  './icons/reference/light.webp',
+  './icons/reference/geometry.webp',
+  './icons/reference/leaf.webp',
+  './icons/reference/arch.webp',
+  './icons/reference/kaaba.webp',
+  './icons/reference/settlement.webp',
   ...SURAH_ICON_CACHE_FILES
 ];
-self.addEventListener('install', event => event.waitUntil(caches.open(SHELL).then(cache => cache.addAll(SHELL_FILES)).then(() => self.skipWaiting())));
+self.addEventListener('install', event => event.waitUntil(caches.open(SHELL).then(cache => cache.addAll(SHELL_FILES.map(url => new Request(url, {cache:'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil((async () => {
   const keep = new Set([SHELL,FONTS,TEXT,AUDIO]);
   for (const key of await caches.keys()) {

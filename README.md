@@ -68,9 +68,13 @@ Palet utama navy, emerald, putih, dan soft gold. Ikon surah berupa bentuk benda,
 
 Kartu surah kembali memakai enam warna pastel semantik yang lebih kuat, ikon besar, tata letak dua kolom pada ponsel, serta ayat berwarna sesuai kebutuhan mode fokus. Pemilihan level diringkas dalam panel yang dapat dibuka; seluruh aturan PIN tetap berlaku. Rilis ini memperbarui cache shell tanpa menghapus cache teks, font, atau audio yang kompatibel.
 
+## Reference Artwork v3 (29 November 2026)
+
+Aplikasi memakai paket artwork yang diekstrak dari brand board yang disetujui pengguna: logo dan wordmark transparan, ilustrasi header, lima ukuran ikon PWA, serta 15 ilustrasi WebP asli di `icons/reference/`. Seluruh 37 surah dipetakan ke 15 kategori visual melalui `REFERENCE_ART` di app.js. Kategori boleh digunakan bersama; bukan 37 ilustrasi unik dan bukan tafsir ayat. Seluruh nama, ayat, nomor global, dan pengaturan hafalan tetap berasal dari data dan logika lama. SVG lama tetap tersedia sebagai aset cadangan; kartu dan detail kini menampilkan artwork referensi. Semua aset referensi di-precache untuk offline; cache audio, teks dan font yang kompatibel dipertahankan. Resolusi sumber raster terbatas; tidak ada detail baru dari pembesaran.
+
 ## Warna surah
 
-Field `sky` di `data.js` adalah identitas visual semantik (`dawn`, `sun`, `sky`, `garden`, `dusk`, `night`). Kartu dan halaman detail memakai token yang sama, sehingga warna suatu surah tetap konsisten walaupun filter level berubah.
+Tema visual ditentukan oleh pemetaan `REFERENCE_ART` (dengan field `sky` lama sebagai fallback). Kartu dan halaman detail memakai token yang sama, sehingga warna suatu surah tetap konsisten walaupun filter level berubah.
 
 ## Pemasangan ke layar utama
 

@@ -1,0 +1,44 @@
+{
+  "palette": {
+    "navy": "#0B2D5B",
+    "emerald": "#0F766E",
+    "sky": "#38BDF8",
+    "gold": "#F2C35E",
+    "white": "#FFFFFF",
+    "mint": "#E6F7F4",
+    "blue": "#EEF6FF"
+  },
+  "artwork": "cropped from supplied raster brand board",
+  "source_dimensions": [
+    1448,
+    1086
+  ],
+  "reference_icons": [
+    "book",
+    "clock",
+    "moon",
+    "kaaba",
+    "water",
+    "settlement",
+    "arch",
+    "scales",
+    "footprints",
+    "geometry",
+    "leaf",
+    "light",
+    "sunrise",
+    "mountains",
+    "cloud"
+  ],
+  "example_mapping": {
+    "114": "settlement",
+    "113": "sunrise",
+    "112": "geometry",
+    "110": "arch",
+    "108": "water",
+    "103": "clock",
+    "97": "moon",
+    "95": "leaf"
+  },
+  "note": "15 visual categories, not 37 unique surah images. Do not treat icons as tafsir. No full human or animal figures."
+}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>HafizKu — Teman Hafalan Juz 30</title>
 <meta name="description" content="HafizKu membantu anak mendengar, mengulang, dan menghafal Juz 30 dengan fokus.">
-<meta name="theme-color" content="#F7FAF9">
+<meta name="theme-color" content="#F7F9FC">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="HafizKu">
 <script>
@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Amiri+Quran&display=swap">
 
-<link rel="stylesheet" href="./app.css?v=20261129ui2">
+<link rel="stylesheet" href="./app.css?v=20261129ui3">
 </head>
 <body>
 
@@ -105,9 +105,9 @@
   <!-- ====================== header ====================== -->
   <header class="top">
     <div class="brand">
-      <div class="brand__mark" aria-hidden="true"><img src="./icons/icon-192.png" alt=""></div>
-      <div>
-        <h1 class="brand__name">Hafiz<span>Ku</span></h1>
+      <div class="brand__mark" aria-hidden="true"><img src="./icons/reference/brand-mark-transparent.png" alt="" width="289" height="267"></div>
+      <div class="brand__type">
+        <h1 class="brand__name"><img src="./icons/reference/wordmark-transparent.png" alt="HafizKu" width="495" height="121"></h1>
         <p class="brand__sub">Juz 30 · dengar, ulang, hafal</p>
       </div>
     </div>
@@ -122,7 +122,7 @@
   <!-- ====================== layar 1: pilih surah ====================== -->
   <main id="viewHome">
     <section class="goal" aria-labelledby="goalTitle">
-      <span class="goal__icon" aria-hidden="true"><svg class="ico"><use href="#i-book-open"></use></svg><svg class="goal__spark"><use href="#i-star"></use></svg></span>
+      <span class="goal__icon" aria-hidden="true"><img src="./icons/reference/book.webp" alt="" width="128" height="128"></span>
       <div class="goal__body"><h2 id="goalTitle">Target hafalan</h2><p id="goalSummary">Belum ada surah dipilih</p><div class="goal__track"><progress id="goalProgress" max="1" value="0" aria-label="Surah target selesai didengarkan"></progress><span id="goalCount">0 / 0</span></div></div>
     </section>
     <div class="lede"><div><h2>Pilih surah</h2><p id="scopeSummary">Dengar, ulangi, dan hafalkan</p></div></div>
@@ -151,9 +151,9 @@
 
   <!-- ====================== layar 2: pemutar ====================== -->
   <main id="viewSurah" class="hidden">
-    <div class="detail-heading"><button class="btn btn--icon" id="btnBack" type="button" aria-label="Kembali ke daftar surah"><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg></button><span>Hafalan surah</span><span class="detail-brand"><img src="./icons/icon-192.png" alt=""><b>Hafiz<span>Ku</span></b></span></div>
+    <div class="detail-heading"><button class="btn btn--icon" id="btnBack" type="button" aria-label="Kembali ke daftar surah"><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg></button><span>Hafalan surah</span><span class="detail-brand"><img class="detail-mark" src="./icons/reference/brand-mark-transparent.png" alt=""><img class="detail-wordmark" src="./icons/reference/wordmark-transparent.png" alt="HafizKu"></span></div>
     <section class="hero" id="hero">
-      <svg class="hero__sym" id="heroSym" aria-hidden="true"><use href="#s-falaq"></use></svg>
+      <img class="hero__sym" id="heroSym" src="./icons/reference/settlement.webp" width="128" height="128" alt="">
       <div class="hero__text">
         <h2 id="heroName">An-Nas</h2>
         <p class="hero__meta" id="heroMeta">6 ayat · Manusia</p>
@@ -381,7 +381,7 @@
   <span id="toastText"></span>
 </div>
 
-<script src="./data.js?v=20261129ui2"></script>
-<script src="./app.js?v=20261129ui2"></script>
+<script src="./data.js?v=20261129ui3"></script>
+<script src="./app.js?v=20261129ui3"></script>
 </body>
 </html>
