@@ -24,14 +24,9 @@ jobs:
       - name: Prepare approved surah artwork
         run: |
           python3 -m pip install --disable-pip-version-check Pillow==11.3.0
-          if [ -f HafizKu_37_Icons_384px.zip ]; then
-            python3 tests/import-surah-pack.py
-            # Do not publish a redundant ZIP; the source commit retains it.
-            rm HafizKu_37_Icons_384px.zip
-          else
-            echo "Approved ZIP not present; retaining v7 source artwork"
-            python3 tests/normalize-surah-art.py
-          fi
+          python3 tests/import-surah-pack.py
+          # Do not publish a redundant ZIP; the source commit retains it.
+          rm HafizKu_37_Icons_384px.zip
 
       - name: Verify JavaScript
         run: |
@@ -76,7 +71,7 @@ jobs:
           # data.js id/start/n are protected and must remain byte-for-byte equivalent numerically.
           rows = re.findall(r'id:\s*(\d+).*?start:\s*(\d+),\s*n:\s*(\d+)', data)
           expected = [
-            ('114','6231','6'),('113','6226','5'),('112','6222','4'),('111','6217','5'),('110','6214','3'),
+            ('1','1','7'),('114','6231','6'),('113','6226','5'),('112','6222','4'),('111','6217','5'),('110','6214','3'),
             ('109','6208','6'),('108','6205','3'),('107','6198','7'),('106','6194','4'),('105','6189','5'),
             ('104','6180','9'),('103','6177','3'),('102','6169','8'),('101','6158','11'),('100','6147','11'),
             ('99','6139','8'),('98','6131','8'),('97','6126','5'),('96','6107','19'),('95','6099','8'),
@@ -99,10 +94,14 @@ jobs:
           assert "document.addEventListener('touchmove'" not in app, 'global touchmove blocker returned'
           assert "document.addEventListener('touchend'" not in app, 'global touchend blocker returned'
           assert "document.addEventListener('gesturestart'" not in app, 'global gesture blocker returned'
-          # Parent tabs: Target Hafalan is the only child-accessible tab while protection is active.
+          # PIN gates navigation only while the parent explicitly enables focus mode.
           assert 'parentBrowseUnlocked' not in app, 'session-wide parent tab unlock must not return'
-          assert "const locked = parentProtectionEnabled();" in app
-          assert "levelKey === 'focus' || !parentProtectionEnabled()" in app
+          assert "const locked = browseLevelRequiresPin('all');" in app
+          assert "focusModeEnabled() && parentProtectionEnabled() && levelKey !== 'focus'" in app
+          assert "state.level = defaultBrowseLevel();" in app
+          assert 'artNote' not in index and 'artExplanation' not in app
+          assert "state.surah.id !== 1 && state.surah.id !== 9" in app
+          assert Path('icons/surah-unique/001.svg').is_file()
           assert manifest['name'].startswith('HafizKu')
           assert manifest['short_name'] == 'HafizKu'
           assert manifest['start_url'] == './' and manifest['scope'] == './'

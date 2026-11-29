@@ -38,7 +38,8 @@ window.runLayoutQA = function() {
   const assert = (ok,msg) => {if(!ok) throw new Error(innerWidth+'px: '+msg);};
   const close = (a,b) => Math.abs(a-b)<1.5;
   const cards = [...document.querySelectorAll('#grid .card')];
-  assert(cards.length===37,'37 cards');
+  assert(cards.length===38,'38 cards');
+  assert(+cards[0].dataset.id===1,'Al-Fatihah first');
   const artPaths=new Set(), artBounds=new Map();
   const expectedHeight=rect(cards[0]).height;
   const gridRect=rect($('grid'));
@@ -76,7 +77,7 @@ window.runLayoutQA = function() {
     assert(ir.left+left*ir.width/384>=art.left-1.5 && ir.right-(384-right)*ir.width/384<=art.right+1.5 &&
       ir.top+top*ir.height/384>=art.top-1.5 && ir.bottom-(384-bottom)*ir.height/384<=art.bottom+1.5,'visible artwork fits '+id);
   }
-  assert(artPaths.size===37,'unique artwork paths');
+  assert(artPaths.size===38,'unique artwork paths');
   const columns=cards.filter(c=>close(rect(c).top,rect(cards[0]).top)).length;
   assert(columns===(innerWidth<=620?2:innerWidth<=760?3:4),'responsive columns '+columns);
   for(const s of SURAHS){
@@ -101,7 +102,7 @@ window.runLayoutQA = function() {
   backHome();
   state.level='focus';homeQuery='110';renderGrid();
   assert(!$('grid').querySelector('[data-id]'),'search stays inside selected scope');
-  return 'PASS '+innerWidth+'px: 37 cards and 37 details';
+  return 'PASS '+innerWidth+'px: 38 cards and 38 details';
 };
 """
 # Use actual index and stylesheet cascade, but block external font requests for deterministic testing.

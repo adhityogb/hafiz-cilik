@@ -2,7 +2,7 @@
 
 > **Nama produk:** Hafizku. Slug repo `hafiz-cilik` dipertahankan agar URL GitHub Pages dan instalasi lama tidak terputus.
 
-Hafizku adalah PWA hafalan Juz 30 untuk anak: dengar ayat, ulangi dengan qari pilihan, pilih target hafalan, dan simpan surah agar tetap bisa diputar tanpa internet.
+Hafizku adalah PWA hafalan Al-Fatihah dan Juz 30 untuk anak: dengar ayat, ulangi dengan qari pilihan, pilih target hafalan, dan simpan surah agar tetap bisa diputar tanpa internet.
 
 ## Arsitektur
 
@@ -102,3 +102,7 @@ Push ke `main` memicu `.github/workflows/pages.yml`. CI hanya memverifikasi sour
 ## Import paket artwork v8
 
 Unggah file asli `HafizKu_37_Icons_384px.zip` ke root branch `main` (tidak perlu ekstrak manual). Workflow Pages memeriksa SHA-256 ZIP yang telah disetujui, kemudian menyalin 37 WebP 384 × 384 persis seperti di arsip, memeriksa margin alfa minimal 46 px, keunikan, dan checksum setiap file. Tidak ada resize atau kompresi ulang. Versi URL ikon dan cache shell menjadi v8 di working copy deployment. Cache audio, teks, font, data Quran, dan progres pengguna tidak berubah. Build Chromium dan tes integritas tetap harus lulus sebelum publikasi. Arsip disimpan di repo, bukan di situs; `icons/surah-unique/pack-manifest.json` pada situs menunjukkan checksum file yang benar-benar dipublikasikan. Jika ZIP belum tersedia, build tetap memakai v7; jika ZIP berbeda, build gagal tanpa mengganti situs terakhir yang berhasil dipublikasikan.
+
+## Al-Fatihah dan mode fokus opsional (v9)
+
+Beranda pertama kali menampilkan 38 surah: Al-Fatihah (7 ayat, global 1–7) diikuti 37 surah Juz 30 dalam urutan sebelumnya. Basmalah Al-Fatihah tetap menjadi ayat 1, tidak dihapus atau ditampilkan ganda. Gunakan Pengaturan → Target Hafalan → Aktifkan Fokus Hafalan untuk menyimpan mode khusus target; tombol Tampilkan Semua Surah mematikan mode tanpa menghapus pilihan. Tab Hafalan dapat digunakan sebagai filter biasa sebelum mode diaktifkan. PIN tetap melindungi pengaturan dan pembukaan surah di luar fokus jika mode fokus aktif. Target lama dipertahankan tetapi tidak otomatis mengaktifkan mode baru. Panel Makna ilustrasi dihapus. SVG 384 × 384 Al-Fatihah ditambahkan dengan margin aman dan disimpan offline; 37 WebP asli dari ZIP disalin tanpa perubahan. Cache shell v9, cache audio/font/teks dan progres lama dipertahankan.

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>HafizKu — Teman Hafalan Juz 30</title>
-<meta name="description" content="HafizKu membantu anak mendengar, mengulang, dan menghafal Juz 30 dengan fokus.">
+<title>HafizKu — Al-Fatihah &amp; Juz 30</title>
+<meta name="description" content="HafizKu membantu anak mendengar, mengulang, dan menghafal Al-Fatihah dan surah Juz 30.">
 <meta name="theme-color" content="#F7F9FC">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="HafizKu">
@@ -16,14 +16,14 @@
     window.dispatchEvent(new Event('installready'));
   });
 </script>
-<link rel="manifest" href="./manifest.webmanifest?v=20261129ui7">
+<link rel="manifest" href="./manifest.webmanifest?v=20261129ui9">
 <link rel="icon" href="./icons/favicon-48-v5.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-v5.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Amiri+Quran&display=swap">
 
-<link rel="stylesheet" href="./app.css?v=20261129ui7">
-<link rel="stylesheet" href="./ui-v4.css?v=20261129ui7">
+<link rel="stylesheet" href="./app.css?v=20261129ui9">
+<link rel="stylesheet" href="./ui-v4.css?v=20261129ui9">
 </head>
 <body>
 
@@ -109,7 +109,7 @@
       <div class="brand__mark" aria-hidden="true"><img src="./icons/icon-192-v5.png" alt="" width="192" height="192"></div>
       <div class="brand__type">
         <h1 class="brand__name"><img src="./icons/reference/wordmark-transparent.png" alt="HafizKu" width="495" height="121"></h1>
-        <p class="brand__sub">Juz 30 · dengar, ulang, hafal</p>
+        <p class="brand__sub">Al-Fatihah · Juz 30</p>
       </div>
     </div>
 
@@ -122,15 +122,15 @@
 
   <!-- ====================== layar 1: pilih surah ====================== -->
   <main id="viewHome">
-    <section class="goal" aria-labelledby="goalTitle">
+    <section class="goal hidden" id="goalPanel" aria-labelledby="goalTitle">
       <span class="goal__icon" aria-hidden="true"><img src="./icons/reference/book.webp" alt="" width="128" height="128"></span>
       <div class="goal__body"><h2 id="goalTitle">Target hafalan</h2><p id="goalSummary">Belum ada surah dipilih</p><div class="goal__track"><progress id="goalProgress" max="1" value="0" aria-label="Surah target selesai didengarkan"></progress><span id="goalCount">0 / 0</span></div></div>
     </section>
-    <div class="lede"><div><h2>Pilih surah</h2><p id="scopeSummary">Dengar, ulangi, dan hafalkan</p></div></div>
+    <div class="lede"><div><h2>Pilih surah</h2><p id="scopeSummary">38 surah · Al-Fatihah dan Juz 30</p></div></div>
     <div class="browse-tools">
     <label class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" id="surahSearch" placeholder="Cari surah…" aria-label="Cari surah dalam level aktif" autocomplete="off"></label>
     <details class="levels-wrap" id="levelPanel">
-      <summary aria-label="Pilih level hafalan"><span class="level-label">Panjang surah</span><span id="levelCurrent">Target Hafalan</span><svg class="ico level-chevron" aria-hidden="true"><use href="#i-chev"></use></svg></summary>
+      <summary aria-label="Pilih level hafalan"><span class="level-label">Panjang surah</span><span id="levelCurrent">Semua</span><svg class="ico level-chevron" aria-hidden="true"><use href="#i-chev"></use></svg></summary>
       <div class="levels" id="levels" role="group" aria-label="Pilih panjang surah"></div>
     </details>
     </div>
@@ -157,7 +157,7 @@
     <div class="detail-heading"><button class="btn btn--icon" id="btnBack" type="button" aria-label="Kembali ke daftar surah"><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg></button><span>Hafalan surah</span><span class="detail-brand"><img class="detail-mark" src="./icons/icon-192-v5.png" alt=""><img class="detail-wordmark" src="./icons/reference/wordmark-transparent.png" alt="HafizKu"></span></div>
     <section class="hero" id="hero">
       <div class="hero__visual" aria-hidden="true">
-        <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp?v=20261129ui7" width="384" height="384" alt="">
+        <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp?v=20261129ui9" width="384" height="384" alt="">
       </div>
       <div class="hero__text">
         <span class="hero__number" id="heroNumber">Surah 114</span>
@@ -173,10 +173,6 @@
     </div>
     <div class="player-progress"><span class="player-progress__label" id="audioProgressLabel">Progres ayat</span><span id="audioTime">0:00</span><progress id="audioProgress" max="1" value="0" aria-label="Progres audio ayat aktif"></progress><span id="audioDuration">0:00</span></div>
     <div class="player-info" id="playerInfo"></div>
-    <details class="art-note" id="artNote">
-      <summary><svg class="ico" aria-hidden="true"><use href="#i-book-open"></use></svg><span>Makna ilustrasi</span><svg class="ico art-note__chev" aria-hidden="true"><use href="#i-chev"></use></svg></summary>
-      <div class="art-note__body"><p id="artExplanation"></p><small>Ilustrasi adalah pengingat tema, bukan tafsir lengkap surah.</small></div>
-    </details>
 
 
     <section class="marker-panel" id="markerPanel" aria-label="Penanda hafalan">
@@ -317,7 +313,7 @@
 
     <div class="row" style="margin-top:10px">
       <div class="row__top">
-        <span class="row__label">Mode fokus hafalan</span>
+        <span class="row__label">Sembunyikan teks ayat</span>
         <button class="switch" id="btnHideText" type="button" role="switch" aria-checked="false"><span></span></button>
       </div>
       <span class="row__hint">Sembunyikan teks Arab, latin, dan arti. Daftar ayat menjadi tombol angka saja.</span>
@@ -328,11 +324,12 @@
         <span class="row__label">Target Hafalan</span>
         <span class="target-count" id="focusCount">0 surah dipilih</span>
       </div>
-      <span class="row__hint">Pilih surah yang sedang dihafal. Surah terpilih otomatis masuk ke tab “Target Hafalan” di halaman utama.</span>
+      <span class="row__hint">Pilih surah yang sedang dihafal, lalu aktifkan Fokus Hafalan agar hanya target yang tampil saat aplikasi dibuka. Jika PIN aktif, membuka surah lain memerlukan PIN Orang Tua.</span>
+      <div class="focus-mode-status"><span>Mode tampilan</span><strong id="focusModeStatus">Semua surah</strong></div>
       <div class="focus-pick" id="focusPicker"></div>
       <div class="target-actions">
         <button class="btn btn--soft" id="btnClearFocus" type="button">Kosongkan</button>
-        <button class="btn" id="btnUseFocus" type="button">Buka Target Hafalan</button>
+        <button class="btn" id="btnUseFocus" type="button">Aktifkan Fokus Hafalan</button>
       </div>
     </div>
 
@@ -391,7 +388,7 @@
   <span id="toastText"></span>
 </div>
 
-<script src="./data.js?v=20261129ui7"></script>
-<script src="./app.js?v=20261129ui7"></script>
+<script src="./data.js?v=20261129ui9"></script>
+<script src="./app.js?v=20261129ui9"></script>
 </body>
 </html>

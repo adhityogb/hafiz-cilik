@@ -39,7 +39,7 @@ const store = {
 };
 
 const state = {
-  level: store.get('level', '1'),
+  level: 'all',
   hideText: store.get('hideText', false),
   focus: new Set(store.get('focus', [])),
   markers: store.get('markers', {}),
@@ -178,6 +178,16 @@ function parentProtectionEnabled() {
   return store.get('parentGateEnabled', true) !== false;
 }
 
+// Browse the entire library unless a parent explicitly enables the target-only mode.
+function focusModeEnabled() {
+  return store.get('focusModeEnabled', false) === true && state.focus.size > 0;
+}
+function defaultBrowseLevel() {
+  return focusModeEnabled() ? 'focus' : 'all';
+}
+function browseLevelRequiresPin(levelKey) {
+  return focusModeEnabled() && parentProtectionEnabled() && levelKey !== 'focus';
+}
 function hasParentPin() {
   return Boolean(store.get('parentPinHash', '') && store.get('parentPinSalt', ''));
 }
@@ -684,7 +694,7 @@ function activateLevel(levelKey) {
 }
 
 function requestLevelChange(levelKey) {
-  if (levelKey === 'focus' || !parentProtectionEnabled()) {
+  if (!browseLevelRequiresPin(levelKey)) {
     activateLevel(levelKey);
     return;
   }
@@ -823,7 +833,7 @@ function addStar(n) {
 
 /* ---------- layar 1: daftar surah ---------- */
 function renderLevels() {
-  const locked = parentProtectionEnabled();
+  const locked = browseLevelRequiresPin('all');
   const focusChip = `<button class="chip chip--focus" type="button" data-level="focus" aria-pressed="${state.level === 'focus'}">Target Hafalan <small>${state.focus.size || 0} surah</small></button>`;
   $('levels').innerHTML = focusChip + LEVELS.map(l => `
     <button class="chip ${locked ? 'chip--locked' : ''}" type="button" data-level="${l.key}" aria-pressed="${l.key === state.level}" ${locked ? 'aria-label="' + esc(l.label) + ', terkunci untuk anak"' : ''}>
@@ -878,48 +888,9 @@ function surahSaved(s) {
 // Original raster artwork from the approved HafizKu reference kit.
 // These 15 reusable visual categories are mnemonic cues, not verse interpretation.
 // No representations of Allah, angels, prophets, or complete humans/animals.
-const SURAH_ART_THEMES = Object.freeze({"78":"sky","79":"garden","80":"garden","81":"sun","82":"sky","83":"dawn","84":"sky","85":"dusk","86":"night","87":"garden","88":"sky","89":"dawn","90":"garden","91":"sun","92":"night","93":"sun","94":"garden","95":"garden","96":"sky","97":"night","98":"sky","99":"dusk","100":"dawn","101":"dawn","102":"sun","103":"garden","104":"garden","105":"dusk","106":"dawn","107":"garden","108":"sky","109":"sky","110":"garden","111":"sun","112":"dusk","113":"dawn","114":"night"});
-const SURAH_ART_NOTES = Object.freeze({
-  "78": "Gunung-gunung mengingatkan pada tanda-tanda penciptaan dalam surah yang membahas berita besar.",
-  "79": "Garis gerak menjadi pengingat simbolis tentang kuatnya gerakan yang disebut pada awal surah, bukan penggambaran malaikat.",
-  "80": "Daun dan bentuk yang berpaling menjadi pengingat untuk tidak mengabaikan orang yang ingin belajar dan mendapat petunjuk.",
-  "81": "Matahari dengan pusaran mengingatkan pada matahari yang digulung pada awal surah.",
-  "82": "Bentuk langit yang terpecah menjadi pengingat akan peristiwa terbelahnya langit.",
-  "83": "Timbangan yang tidak seimbang mengingatkan pada larangan berbuat curang dalam takaran dan timbangan.",
-  "84": "Langit yang terbelah dengan cahaya di tengah mengingatkan pada peristiwa yang disebut pada awal surah.",
-  "85": "Gugusan bintang mengingatkan pada langit yang mempunyai gugusan bintang.",
-  "86": "Bintang yang bersinar di malam hari mengingatkan pada Ath-Thariq, bintang yang cahayanya menembus.",
-  "87": "Puncak gunung dan bintang mengingatkan pada tanda-tanda kebesaran ciptaan Allah; bukan penggambaran Allah.",
-  "88": "Gelombang besar menjadi pengingat simbolis tentang peristiwa yang meliputi, bukan gambaran harfiah Hari Pembalasan.",
-  "89": "Cahaya pertama di balik pegunungan mengingatkan pada waktu fajar.",
-  "90": "Gerbang kota mengingatkan pada negeri yang disebut dalam surah dan pentingnya menempuh jalan kebaikan.",
-  "91": "Matahari dengan sinar penuh mengingatkan pada matahari yang disebut pada awal surah.",
-  "92": "Bulan pada langit gelap mengingatkan pada malam ketika menutupi cahaya.",
-  "93": "Matahari pagi mengingatkan pada waktu duha serta pesan harapan dan kasih sayang Allah.",
-  "94": "Pintu yang terbuka menuju cahaya mengingatkan pada kelapangan dan kemudahan bersama kesulitan.",
-  "95": "Buah tin dan zaitun mengingatkan pada dua buah yang disebut pada awal surah.",
-  "96": "Pena dan tinta mengingatkan pada perintah membaca serta nikmat ilmu dan pengajaran.",
-  "97": "Bulan dan bintang yang menggantung mengingatkan pada malam kemuliaan, Lailatulqadar.",
-  "98": "Kitab terbuka bercahaya mengingatkan pada bukti yang nyata dan wahyu yang dibawa Rasul.",
-  "99": "Tanah yang retak mengingatkan pada guncangan bumi dan bahwa setiap amal akan diperlihatkan.",
-  "100": "Jejak tapak dan garis gerak mengingatkan pada kuda yang berlari kencang dalam awal surah.",
-  "101": "Timbangan yang berguncang mengingatkan pada Hari Kiamat serta berat dan ringannya timbangan amal.",
-  "102": "Tumpukan emas mengingatkan pada bahaya berlomba memperbanyak harta dan bermegah-megahan.",
-  "103": "Jam mengingatkan pada pentingnya waktu, iman, amal saleh, serta saling menasihati dalam kebenaran dan kesabaran.",
-  "104": "Bentuk pecah dan kilat menjadi pengingat bahwa celaan, gunjingan, dan ucapan yang menyakiti adalah perbuatan buruk.",
-  "105": "Jejak kaki gajah mengingatkan pada kisah pasukan bergajah tanpa menggambar hewannya.",
-  "106": "Tas perjalanan mengingatkan pada kebiasaan perjalanan dagang kaum Quraisy serta nikmat keamanan dan rezeki.",
-  "107": "Mangkuk mengingatkan pada memberi makan, menolong sesama, dan tidak enggan memberikan bantuan kecil.",
-  "108": "Air yang memancar mengingatkan pada nikmat Al-Kautsar dan pentingnya bersyukur kepada Allah.",
-  "109": "Dua pintu yang terpisah mengingatkan pada keteguhan dalam beribadah kepada Allah dan perbedaan keyakinan.",
-  "110": "Panji kemenangan mengingatkan pada datangnya pertolongan Allah, kemenangan, dan anjuran untuk bertasbih serta memohon ampun.",
-  "111": "Tali sabut mengingatkan pada tali yang disebut dalam surah ini serta akibat dari permusuhan terhadap kebenaran.",
-  "112": "Pola geometri dengan satu pusat menjadi pengingat sederhana tentang tauhid dan keesaan Allah, bukan penggambaran-Nya.",
-  "113": "Cahaya yang muncul dari balik bukit mengingatkan pada waktu subuh dan doa memohon perlindungan dari keburukan.",
-  "114": "Anak yang membelakangi kita dan perisai mengingatkan kita untuk memohon perlindungan Allah dari bisikan kejahatan."
-});
-// Each Juz 30 surah has its own original cropped illustration. No category aliases.
-function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + '.webp?v=20261129ui7'; }
+const SURAH_ART_THEMES = Object.freeze({"1":"garden","78":"sky","79":"garden","80":"garden","81":"sun","82":"sky","83":"dawn","84":"sky","85":"dusk","86":"night","87":"garden","88":"sky","89":"dawn","90":"garden","91":"sun","92":"night","93":"sun","94":"garden","95":"garden","96":"sky","97":"night","98":"sky","99":"dusk","100":"dawn","101":"dawn","102":"sun","103":"garden","104":"garden","105":"dusk","106":"dawn","107":"garden","108":"sky","109":"sky","110":"garden","111":"sun","112":"dusk","113":"dawn","114":"night"});
+// One unique illustration for Al-Fatihah and every surah in Juz 30.
+function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261129ui9'; }
 function surahTheme(s) { return SURAH_ART_THEMES[s.id] || s.sky; }
 let homeFilter = 'all';
 let homeNav = 'home';
@@ -930,6 +901,7 @@ function resetHomeFilters(nav = 'home') {
 }
 function renderHomeChrome(hafal, scopedCount, visibleCount) {
   const total = state.focus.size;
+  $('goalPanel').classList.toggle('hidden', total === 0);
   const done = Array.from(state.focus).filter(id => hafal.has(id)).length;
   $('goalSummary').textContent = total ? done + ' dari ' + total + ' surah selesai didengarkan' : 'Pilih target melalui Pengaturan Orang Tua';
   $('goalProgress').max = Math.max(1, total);
@@ -945,7 +917,7 @@ function renderHomeChrome(hafal, scopedCount, visibleCount) {
   });
 }
 function renderGrid() {
-  const level = LEVELS.find(l => l.key === state.level) || LEVELS[0];
+  const level = LEVELS.find(l => l.key === state.level) || LEVELS.find(l => l.key === 'all');
   const scoped = state.level === 'focus' ? SURAHS.filter(s => state.focus.has(s.id)) : SURAHS.filter(level.test);
   const hafal = new Set(store.get('hafal', []));
   const query = homeQuery.trim().toLocaleLowerCase('id').replace(/['’\-\s]/g, '');
@@ -1001,8 +973,6 @@ function openSurah(s) {
   view.classList.add('card--' + surahTheme(s));
   $('hero').className = 'hero card--' + surahTheme(s);
   $('heroSym').src = surahArt(s);
-  $('artNote').open = false;
-  $('artExplanation').textContent = SURAH_ART_NOTES[s.id] || '';
   $('heroNumber').textContent = 'Surah ' + s.id;
   $('heroAr').textContent = s.ar;
   $('heroName').textContent = s.name;
@@ -1051,7 +1021,8 @@ function renderVerses() {
   const hasText = state.verses.some(v => v.ar);
   const wrap = $('ayat');
   const marker = state.surah ? getMarker(state.surah.id) : 0;
-  const basmalahHtml = state.surah && state.surah.id !== 9
+  // Al-Fatihah already includes the basmalah as verse 1.
+  const basmalahHtml = state.surah && state.surah.id !== 1 && state.surah.id !== 9
     ? `<div class="basmalah" dir="rtl" lang="ar"><span class="basmalah__ar">${BASMALAH_AR}</span></div>`
     : '';
 
@@ -1105,12 +1076,15 @@ function renderVerses() {
 /* ---------- teks ayat ---------- */
 const EDITIONS = 'quran-uthmani,en.transliteration,id.indonesian';
 
+function verseArabic(surahId, index, text) {
+  const source = String(text || '');
+  return index === 0 && surahId !== 1 && surahId !== 9 ? stripBasmalahArabic(source) : source;
+}
+
 async function loadText(s) {
   const cached = store.get('text:' + s.id, null);
-  if (cached && cached.length === s.n) {
-    const cleaned = cached.map((row, i) => i === 0
-      ? { ...row, ar: stripBasmalahArabic(row && row.ar) }
-      : row);
+  if (cached && cached.length === s.n && (s.id !== 1 || cached[0]?.ar)) {
+    const cleaned = cached.map((row, i) => ({ ...row, ar: verseArabic(s.id, i, row && row.ar) }));
     const before = cached[0] && cached[0].ar ? cached[0].ar : '';
     const after = cleaned[0] && cleaned[0].ar ? cleaned[0].ar : '';
     if (before !== after) store.set('text:' + s.id, cleaned);
@@ -1135,23 +1109,26 @@ async function loadText(s) {
       console.warn('Integritas data: nomor global API berbeda dari data lokal.', { api: ar[0].number, lokal: s.start, surah: s.id });
     }
 
-    const rows = state.verses.map((v, i) => ({
-      ar: ar[i] ? (i === 0 ? stripBasmalahArabic(ar[i].text) : ar[i].text) : '',
+    // Size rows by the requested surah, not whichever surah is now open.
+    const rows = Array.from({length: s.n}, (_, i) => ({
+      ar: ar[i] ? verseArabic(s.id, i, ar[i].text) : '',
       latin: tl[i] ? tl[i].text : '',
       id: id[i] ? id[i].text : ''
     }));
     store.set('text:' + s.id, rows);
     if (state.surah && state.surah.id === s.id) applyText(rows);
   } catch (e) {
-    setStatusAll(navigator.onLine ? 'Teks belum bisa diambil — suaranya tetap bisa diputar'
-                                  : 'Sedang tanpa internet — teks menyusul nanti');
+    if (state.surah && state.surah.id === s.id) {
+      setStatusAll(navigator.onLine ? 'Teks belum bisa diambil — suaranya tetap bisa diputar'
+                                    : 'Sedang tanpa internet — teks menyusul nanti');
+    }
   }
 }
 
 function applyText(rows) {
   state.verses.forEach((v, i) => {
     if (!rows[i]) return;
-    v.ar = i === 0 ? stripBasmalahArabic(rows[i].ar) : rows[i].ar; v.latin = rows[i].latin; v.id = rows[i].id;
+    v.ar = verseArabic(state.surah.id, i, rows[i].ar); v.latin = rows[i].latin; v.id = rows[i].id;
   });
   const keep = state.playing ? state.playing.idx : null;
   renderVerses();
@@ -1450,7 +1427,12 @@ function renderFocusPicker() {
   const total = state.focus.size;
   if (count) count.textContent = total + (total === 1 ? ' surah dipilih' : ' surah dipilih');
   if (clear) clear.disabled = total === 0;
-  if (use) use.disabled = total === 0;
+  if (use) {
+    use.disabled = total === 0;
+    use.textContent = focusModeEnabled() ? 'Tampilkan Semua Surah' : 'Aktifkan Fokus Hafalan';
+  }
+  const modeStatus = $('focusModeStatus');
+  if (modeStatus) modeStatus.textContent = focusModeEnabled() ? 'Fokus aktif' : 'Semua surah';
 }
 
 function openSheet() {
@@ -1483,9 +1465,12 @@ document.addEventListener('click', async e => {
     const nav = t.dataset.nav;
     if (nav === 'focus') {
       requestLevelChange('focus');
+    } else if (nav === 'home') {
+      requestLevelChange('all');
     } else {
+      if (!focusModeEnabled()) activateLevel('all');
       resetHomeFilters(nav);
-      homeFilter = nav === 'offline' ? 'offline' : 'all';
+      homeFilter = 'offline';
       renderGrid();
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1553,9 +1538,17 @@ document.addEventListener('click', async e => {
     const id = +t.dataset.focus;
     if (state.focus.has(id)) state.focus.delete(id); else state.focus.add(id);
     store.set('focus', Array.from(state.focus));
+    if (!state.focus.size && store.get('focusModeEnabled', false)) {
+      store.set('focusModeEnabled', false);
+      if (!$('viewSurah').classList.contains('hidden')) backHome();
+      activateLevel('all');
+    } else if (focusModeEnabled() && state.surah && !state.focus.has(state.surah.id) && !$('viewSurah').classList.contains('hidden')) {
+      backHome();
+      activateLevel('focus');
+    }
     renderFocusPicker();
     renderLevels();
-    if (state.level === 'focus') renderGrid();
+    renderGrid();
     return;
   }
 
@@ -1591,7 +1584,7 @@ document.addEventListener('click', async e => {
     case 'btnParentProtection': {
       const enabled = parentProtectionEnabled();
       store.set('parentGateEnabled', !enabled);
-      if (!enabled) {
+      if (!enabled && focusModeEnabled()) {
         if (!$('viewSurah').classList.contains('hidden') && state.surah && !state.focus.has(state.surah.id)) backHome();
         activateLevel('focus');
       } else {
@@ -1623,18 +1616,21 @@ document.addEventListener('click', async e => {
     case 'btnClearFocus':
       state.focus.clear();
       store.set('focus', []);
+      store.set('focusModeEnabled', false);
+      if (!$('viewSurah').classList.contains('hidden')) backHome();
+      activateLevel('all');
       renderFocusPicker();
-      renderLevels();
-      if (state.level === 'focus') renderGrid();
-      toast('Target Hafalan dikosongkan');
+      toast('Target Hafalan dikosongkan · semua surah ditampilkan');
       break;
     case 'btnUseFocus':
       if (state.focus.size) {
+        const next = !focusModeEnabled();
+        store.set('focusModeEnabled', next);
         if (!$('viewSurah').classList.contains('hidden')) backHome();
-        activateLevel('focus');
+        activateLevel(defaultBrowseLevel());
         closeSheet();
         window.scrollTo({ top: 0, behavior: 'auto' });
-        toast('Menampilkan Target Hafalan');
+        toast(next ? 'Fokus Hafalan aktif' : 'Semua surah ditampilkan');
       }
       break;
     case 'btnClearAudio':
@@ -1700,7 +1696,7 @@ document.addEventListener('visibilitychange', () => {
     suspendAudioSession();
     if (!$('sheet').classList.contains('hidden')) closeSheet(false);
     if (!$('parentGate').classList.contains('hidden')) closeParentGate(false);
-    if (parentProtectionEnabled()) {
+    if (focusModeEnabled() && parentProtectionEnabled()) {
       if (!$('viewSurah').classList.contains('hidden') && state.surah && !state.focus.has(state.surah.id)) backHome();
       activateLevel('focus');
     }
@@ -1804,12 +1800,12 @@ $('installSheet').addEventListener('click', event => {
 
 /* ---------- mulai ---------- */
 (async function init() {
-  if (parentProtectionEnabled()) {
-    state.level = 'focus';
-    store.set('level', 'focus');
-  }
+  state.level = defaultBrowseLevel();
+  store.set('level', state.level);
+  resetHomeFilters(state.level === 'focus' ? 'focus' : 'home');
   renderSky();
   renderLevels();
+  renderGrid();
   await migrateLegacyAudioCaches();
   renderGrid();
   await scanSaved();

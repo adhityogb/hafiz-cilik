@@ -1,4 +1,4 @@
-/* Hafizku — data Juz 30 (surah 78–114)
+/* Hafizku — Al-Fatihah dan Juz 30 (38 surah: 1, 78–114)
  *
  * Ikon surat disimpan sebagai 37 file SVG individual di icons/surah/.
  * Sprite lengkap yang dicerminkan di index.html menjamin ikon langsung tersedia,
@@ -6,6 +6,7 @@
  * bentuk geometris/benda, tanpa figur manusia atau hewan.
  */
 const SURAHS = [
+  { id: 1, name: "Al-Fatihah", ar: "الفاتحة", meaning: "Pembukaan", start: 1, n: 7, sym: "fatihah", sky: "garden" },
   { id: 114, name: "An-Nas"          , ar: "الناس"     , meaning: "Manusia"              , start: 6231, n: 6 , sym: "nas"          , sky: "sky" },
   { id: 113, name: "Al-Falaq"        , ar: "الفلق"     , meaning: "Waktu Subuh"          , start: 6226, n: 5 , sym: "falaq"        , sky: "dawn" },
   { id: 112, name: "Al-Ikhlas"       , ar: "الإخلاص"   , meaning: "Memurnikan Iman"      , start: 6222, n: 4 , sym: "ikhlas"       , sky: "sun" },
@@ -127,7 +128,7 @@ const LEVELS = [
   { key: "2", label: "Level 2",  hint: "7–15 ayat",  test: s => s.n >= 7  && s.n <= 15 },
   { key: "3", label: "Level 3",  hint: "16–30 ayat", test: s => s.n >= 16 && s.n <= 30 },
   { key: "4", label: "Level 4",  hint: "31+ ayat",   test: s => s.n >= 31 },
-  { key: "all", label: "Semua",  hint: "37 surah",   test: () => true }
+  { key: "all", label: "Semua",  hint: "38 surah",   test: () => true }
 ];
 
 const RECITERS = [

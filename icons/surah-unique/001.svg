@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 384 384" role="img" aria-label="Sajadah dengan pola mihrab">
+<defs>
+  <linearGradient id="rug" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5BCDB7"/><stop offset=".47" stop-color="#15998B"/><stop offset="1" stop-color="#07635E"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#FFF1A8"/><stop offset=".48" stop-color="#F6C45D"/><stop offset="1" stop-color="#D69529"/></linearGradient>
+  <linearGradient id="inner" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#237C78"/><stop offset="1" stop-color="#0A555B"/></linearGradient>
+</defs>
+<path d="M104 311Q192 326 280 311L296 319Q192 334 88 319Z" fill="#0B2D5B" opacity=".09"/>
+<g transform="translate(0 0)">
+  <path d="M110 65H274Q286 65 290 81L309 290Q310 302 297 305H87Q74 302 75 290L94 81Q98 65 110 65Z" fill="#086B64"/>
+  <path d="M110 61H274Q286 61 290 76L306 284Q308 297 294 297H90Q76 297 78 284L94 76Q98 61 110 61Z" fill="url(#rug)"/>
+  <path d="M111 77H273L291 280H93Z" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M121 88H263L278 267H106Z" fill="url(#inner)" stroke="#A6E3CF" stroke-width="2"/>
+  <path d="M130 250V176Q130 150 151 131Q174 113 192 99Q210 113 233 131Q254 150 254 176V250Z" fill="#EAF8EB" stroke="url(#gold)" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M144 243V176Q144 157 162 142Q180 127 192 118Q204 127 222 142Q240 157 240 176V243Z" fill="url(#rug)"/>
+  <path d="M192 147L199 164L217 166L203 178L207 196L192 187L177 196L181 178L167 166L185 164Z" fill="url(#gold)"/>
+  <path d="M165 220H219" stroke="#A6E3CF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M117 277H267" stroke="#E6B54A" stroke-width="3" stroke-linecap="round"/>
+  <g stroke="#D59C40" stroke-width="5" stroke-linecap="round">
+    <path d="M95 299L92 315M114 299L112 316M134 299L133 317M154 299V317M173 299V318M192 299V318M211 299V318M230 299V317M250 299L251 317M270 299L272 316M289 299L292 315"/>
+  </g>
+  <path d="M110 64H274" stroke="#A4EBD9" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+</g>
+</svg>

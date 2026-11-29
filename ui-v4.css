@@ -114,17 +114,12 @@
 .hero__wide{grid-column:1/-1;grid-row:auto;margin:0}
 .detail-heading{margin:0 0 11px}
 #viewSurah>.bar{margin-top:0}
-.art-note{margin:0 0 11px;background:#fff;border:1px solid #DFE7ED;border-radius:14px;overflow:hidden}
-.art-note summary{min-height:44px;padding:10px 12px;display:flex;align-items:center;gap:8px;color:var(--ink);font-size:.84rem;font-weight:800;cursor:pointer;list-style:none}
-.art-note summary::-webkit-details-marker{display:none}.art-note summary>.ico{color:var(--brand);width:18px;height:18px}
-.art-note summary span{flex:1}.art-note__chev{margin-left:auto;transition:transform .15s}.art-note[open] .art-note__chev{transform:rotate(180deg)}
-.art-note__body{border-top:1px solid #EEF2F5;padding:10px 12px 13px}.art-note__body p{margin:0 0 6px;font-size:.84rem;line-height:1.55;color:var(--ink)}.art-note__body small{display:block;font-size:.71rem;color:var(--ink-soft);line-height:1.45}
 .dock{background:rgba(255,255,255,.98);box-shadow:0 -3px 14px rgba(11,45,91,.05);border-top:1px solid #E0E8ED}
 .nav-btn{gap:4px;min-height:60px}.nav-btn[aria-current="page"] .ico{background:var(--mint)}
 @media(min-width:621px){.wrap{padding:16px 20px 20px}.top{min-height:120px}.brand__mark{width:78px;height:78px}.brand__name{max-width:190px}.brand__sub{font-size:.76rem}}
 @media(max-width:430px){.wrap{padding:12px 13px 14px}.top{min-height:88px;padding:11px;gap:6px}.brand__mark{width:56px;height:57px}.brand__name{max-width:151px}.brand__sub{font-size:.6rem}.sky{padding:5px 7px;min-height:32px}.goal{padding:12px;gap:10px;margin:11px 0 17px}.goal__icon{width:44px;height:44px}.goal h2{font-size:1rem}.goal p{font-size:.73rem}}
 @media(max-width:350px){.wrap{padding:10px 10px 12px}.top{min-height:80px;padding:9px;gap:4px}.brand__mark{width:48px;height:48px}.brand__name{max-width:130px}.brand__sub{font-size:.54rem}.sky{padding:4px;min-width:31px;height:29px}.goal{padding:10px}.goal__icon{width:40px;height:40px}.browse-tools{gap:6px;grid-template-columns:minmax(0,1fr) minmax(104px,37%)}.browse-tools #levelCurrent{font-size:.65rem}.home-filters .chip{font-size:.67rem}}
-@media(prefers-reduced-motion:reduce){.card:hover{transform:none}.art-note__chev{transition:none}}
+@media(prefers-reduced-motion:reduce){.card:hover{transform:none}}
 
 /* Bright square app icon; preserve the existing responsive header widths. */
 .brand__mark{height:auto;aspect-ratio:1 / 1;align-self:center;border-radius:22%;overflow:hidden;background:#a6eaff;box-shadow:0 2px 8px rgba(14,116,144,.10)}
@@ -148,3 +143,6 @@
   .hero__ar{font-size:1.65rem}.hero h2{font-size:1.08rem}.hero__number{font-size:.66rem}.hero__meta{font-size:.72rem}
 }
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+
+/* Clear status for the optional parent-controlled focus mode. */
+.focus-mode-status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0 10px;padding:9px 11px;background:#E6F7F4;border:1px solid #C9E8E1;border-radius:11px;color:#36536C;font-size:.79rem;font-weight:700}.focus-mode-status strong{color:#0F766E;font-weight:900}.target-actions{flex-wrap:wrap}.target-actions>.btn{white-space:normal;min-height:44px}
