@@ -148,6 +148,11 @@ jobs:
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
 
+      - name: Prepare and validate 384px surah artwork
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+          python3 tests/normalize-surah-art.py
+
       - name: Test responsive surah layout in Chromium
         run: python3 tests/check-layout.py
 

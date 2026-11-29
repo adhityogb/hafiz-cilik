@@ -1,4 +1,4 @@
-/* HafizKu v6 — separated artwork/status layout; same approved v4 illustrations and v5 app icon. */
+/* HafizKu v7 — contained high-resolution artwork with safe margins. */
 :root{
   --ground:#F7F9FC;--ink:#0B2D5B;--ink-soft:#4B6177;--lift:0 4px 14px rgba(11,45,91,.075);
   --dawn-bg:#FFF0DF;--sun-bg:#FFF2C9;--sky-bg:#DFF4FF;--garden-bg:#DFF6EC;--dusk-bg:#EFE7FC;--night-bg:#E6EAFE;
@@ -51,12 +51,18 @@
 .card__badge{width:21px;height:21px;flex:none;border:1px solid rgba(11,45,91,.07);border-radius:7px;background:#fff;color:var(--brand);box-shadow:none}
 .card__badge .ico{width:14px;height:14px}
 .card__badge--marker{width:auto;padding:0 4px;font-size:.62rem;gap:2px;grid-auto-flow:column;white-space:nowrap}
-.card__art{position:relative;display:block;width:100%;height:110px;overflow:hidden;pointer-events:none}
-.card__sym{
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  display:block;width:min(100%,132px);height:auto;aspect-ratio:1/1;max-width:none;max-height:none;
-  object-fit:contain;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
-  filter:drop-shadow(0 2px 2px rgba(11,45,91,.035))
+.card__art{
+  --art-size:118px;
+  box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:center;
+  min-width:0;width:100%;height:calc(var(--art-size) + 12px);padding:6px 8px;
+  overflow:visible;pointer-events:none
+}
+.card__art>.card__sym{
+  box-sizing:border-box;position:static;inset:auto;transform:none;display:block;flex:0 0 auto;
+  width:min(100%,var(--art-size));height:auto;aspect-ratio:1/1;
+  max-width:100%;max-height:var(--art-size);
+  object-fit:contain;object-position:center;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
+  filter:none;image-rendering:auto
 }
 .card__copy{
   grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
@@ -84,14 +90,18 @@
 }
 .hero::after{display:none}
 .hero__visual{
-  position:relative;grid-column:1;grid-row:1;display:block;min-width:0;width:100%;height:124px;overflow:hidden;
-  border-radius:15px;background:radial-gradient(ellipse at 50% 50%,#fff,var(--tile-bg) 95%);
+  --hero-art-size:126px;
+  box-sizing:border-box;position:relative;grid-column:1;grid-row:1;display:flex;
+  align-items:center;justify-content:center;min-width:0;width:100%;
+  height:calc(var(--hero-art-size) + 16px);padding:8px;overflow:visible;
+  border-radius:15px;background:radial-gradient(ellipse at 50% 50%,#fff,var(--tile-bg) 95%)
 }
-.hero__sym{
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;
-  width:min(100%,144px);height:auto;aspect-ratio:1/1;max-width:none;max-height:none;
-  grid-row:auto;grid-column:auto;object-fit:contain;background:transparent;box-shadow:none;border:0;border-radius:0;padding:0;
-  filter:drop-shadow(0 2px 2px rgba(11,45,91,.035))
+.hero__visual>.hero__sym{
+  box-sizing:border-box;position:static;inset:auto;transform:none;display:block;flex:0 0 auto;
+  width:min(100%,var(--hero-art-size));height:auto;aspect-ratio:1/1;
+  max-width:100%;max-height:var(--hero-art-size);grid-row:auto;grid-column:auto;
+  object-fit:contain;object-position:center;background:transparent;box-shadow:none;border:0;border-radius:0;padding:0;
+  filter:none;image-rendering:auto
 }
 .hero__text{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;min-width:0;grid-column:2;grid-row:1}
 .hero__number{display:inline-flex;align-items:center;min-height:23px;padding:3px 8px;border-radius:8px;background:var(--tile-bg);color:var(--tile-ink);font-size:.7rem;font-weight:900;line-height:1.2}
@@ -121,20 +131,20 @@
 .brand__mark img{width:100%;height:auto;aspect-ratio:1 / 1;object-fit:cover;border-radius:inherit}
 .detail-brand .detail-mark{height:auto;aspect-ratio:1 / 1;object-fit:cover;border-radius:22%}
 
-@media(min-width:761px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card__art{height:118px}.card__sym{width:min(100%,142px)}.hero__visual{height:150px}.hero__sym{width:min(100%,174px)}.hero{grid-template-columns:minmax(0,32%) minmax(0,1fr);gap:20px;padding:16px}}
+@media(min-width:761px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card__art{--art-size:128px}.hero__visual{--hero-art-size:128px}.hero{grid-template-columns:minmax(0,32%) minmax(0,1fr);gap:20px;padding:16px}}
 @media(max-width:620px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}}
 @media(max-width:430px){
-  .card{border-radius:17px}.card__head{padding:8px 8px 0;gap:2px}.card__art{height:102px}.card__sym{width:min(100%,124px)}
+  .card{border-radius:17px}.card__head{padding:8px 8px 0;gap:2px}.card__art{--art-size:110px}
   .card__copy{padding:3px 8px 9px;gap:3px}.card__ar{font-size:1.57rem;min-height:33px}.card__name{font-size:.92rem}.card__meaning{font-size:.72rem}
   .card__meta{padding:7px 10px;min-height:33px;font-size:.72rem}
-  .hero{grid-template-columns:minmax(0,40%) minmax(0,1fr);padding:10px;gap:12px}.hero__visual{height:117px}.hero__sym{width:min(100%,140px)}
+  .hero{grid-template-columns:minmax(0,40%) minmax(0,1fr);padding:10px;gap:12px}.hero__visual{--hero-art-size:118px}
   .hero__ar{font-size:1.84rem}.hero h2{font-size:1.15rem}.hero__meta{font-size:.75rem}
 }
 @media(max-width:350px){
   .grid{gap:9px}.card__head{padding:7px 6px 0}.card__no{font-size:.66rem;min-width:25px;min-height:22px;padding:3px 6px}
-  .card__badges{gap:2px}.card__badge{width:19px;height:19px}.card__art{height:93px}.card__sym{width:min(100%,112px)}
+  .card__badges{gap:2px}.card__badge{width:19px;height:19px}.card__art{--art-size:100px}
   .card__copy{padding:3px 6px 8px}.card__ar{font-size:1.44rem;min-height:30px}.card__name{font-size:.85rem}.card__meaning{font-size:.69rem}
-  .card__meta{font-size:.7rem;padding:6px 8px}.hero{grid-template-columns:minmax(0,37%) minmax(0,1fr);gap:10px;padding:10px}.hero__visual{height:105px}
-  .hero__sym{width:min(100%,126px)}.hero__ar{font-size:1.65rem}.hero h2{font-size:1.08rem}.hero__number{font-size:.66rem}.hero__meta{font-size:.72rem}
+  .card__meta{font-size:.7rem;padding:6px 8px}.hero{grid-template-columns:minmax(0,37%) minmax(0,1fr);gap:10px;padding:10px}.hero__visual{--hero-art-size:100px}
+  .hero__ar{font-size:1.65rem}.hero h2{font-size:1.08rem}.hero__number{font-size:.66rem}.hero__meta{font-size:.72rem}
 }
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}

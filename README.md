@@ -80,6 +80,10 @@ Seluruh 37 surah Juz 30 memakai 37 file WebP berbeda di `icons/surah-unique/078.
 
 Nomor surah dan status (selesai/offline) dipisahkan ke baris atas kartu. Ilustrasi 144 × 144 yang sama memiliki ruang khusus dan diperbesar secara responsif; transparansi asli, proporsi dan 37 file unik dipertahankan. Nama Arab, nama Latin, arti dan jumlah ayat memiliki area sendiri, dengan footer navigasi. Detail surah menggunakan panel ilustrasi berwarna pastel di sebelah kolom identitas (nomor, Arab, Latin, jumlah ayat dan arti). Seluruh kontrol hafalan, PIN, teks dan audio offline tetap sama. Layout ponsel dua kolom, termasuk lebar 320 px. Cache shell diperbarui tanpa mengganti cache konten.
 
+## Artwork containment v7
+
+Pada saat build GitHub Pages, `tests/normalize-surah-art.py` memvalidasi 37 ikon unik dan menyiapkan WebP lossless 384 × 384 dengan margin minimal 46 px. File yang sudah sesuai dipertahankan tanpa re-encoding; ikon legacy dinormalkan dari artwork repo (resampling dan penajaman ringan, tidak menambah detail asli). Build hanya mengubah working copy yang dipublikasikan, bukan commit biner. Paket 384 px eksternal dapat menggantikan 37 WebP di folder yang sama. Kartu dan detail memakai flex containment, padding simetris, dan batas ukuran horizontal/vertikal, tanpa absolute positioning. URL artwork dan cache shell diberi versi v7; cache audio, font, teks dan data lokal tidak diubah.
+
 ## Warna surah
 
 Tema visual ditentukan oleh pemetaan `SURAH_ART_THEMES` (dengan field `sky` lama sebagai fallback). Kartu dan halaman detail memakai token yang sama, sehingga warna suatu surah tetap konsisten walaupun filter level berubah.

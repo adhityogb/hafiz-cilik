@@ -919,7 +919,7 @@ const SURAH_ART_NOTES = Object.freeze({
   "114": "Anak yang membelakangi kita dan perisai mengingatkan kita untuk memohon perlindungan Allah dari bisikan kejahatan."
 });
 // Each Juz 30 surah has its own original cropped illustration. No category aliases.
-function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + '.webp'; }
+function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + '.webp?v=20261129ui7'; }
 function surahTheme(s) { return SURAH_ART_THEMES[s.id] || s.sky; }
 let homeFilter = 'all';
 let homeNav = 'home';
@@ -978,7 +978,7 @@ function renderGrid() {
           </span>
         </span>
         <span class="card__art">
-          <img class="card__sym" src="${surahArt(s)}" alt="" width="144" height="144" decoding="async">
+          <img class="card__sym" src="${surahArt(s)}" alt="" width="384" height="384" decoding="async">
         </span>
       </span>
       <span class="card__copy">
