@@ -98,3 +98,7 @@ Tema visual ditentukan oleh pemetaan `SURAH_ART_THEMES` (dengan field `sky` lama
 ## Deployment
 
 Push ke `main` memicu `.github/workflows/pages.yml`. CI hanya memverifikasi source (`node --check`, integritas data, konsistensi versi/path) lalu mengunggah root repo ke GitHub Pages. Tidak ada transformasi source saat deploy.
+
+## Import paket artwork v8
+
+Unggah file asli `HafizKu_37_Icons_384px.zip` ke root branch `main` (tidak perlu ekstrak manual). Workflow Pages memeriksa SHA-256 ZIP yang telah disetujui, kemudian menyalin 37 WebP 384 × 384 persis seperti di arsip, memeriksa margin alfa minimal 46 px, keunikan, dan checksum setiap file. Tidak ada resize atau kompresi ulang. Versi URL ikon dan cache shell menjadi v8 di working copy deployment. Cache audio, teks, font, data Quran, dan progres pengguna tidak berubah. Build Chromium dan tes integritas tetap harus lulus sebelum publikasi. Arsip disimpan di repo, bukan di situs; `icons/surah-unique/pack-manifest.json` pada situs menunjukkan checksum file yang benar-benar dipublikasikan. Jika ZIP belum tersedia, build tetap memakai v7; jika ZIP berbeda, build gagal tanpa mengganti situs terakhir yang berhasil dipublikasikan.

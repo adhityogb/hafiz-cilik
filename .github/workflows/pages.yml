@@ -21,6 +21,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Prepare approved surah artwork
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+          if [ -f HafizKu_37_Icons_384px.zip ]; then
+            python3 tests/import-surah-pack.py
+            # Do not publish a redundant ZIP; the source commit retains it.
+            rm HafizKu_37_Icons_384px.zip
+          else
+            echo "Approved ZIP not present; retaining v7 source artwork"
+            python3 tests/normalize-surah-art.py
+          fi
+
       - name: Verify JavaScript
         run: |
           node --check app.js
@@ -147,11 +159,6 @@ jobs:
             console.log('Range cache tests OK');
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
-
-      - name: Prepare and validate 384px surah artwork
-        run: |
-          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
-          python3 tests/normalize-surah-art.py
 
       - name: Test responsive surah layout in Chromium
         run: python3 tests/check-layout.py
