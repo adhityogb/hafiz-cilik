@@ -72,9 +72,13 @@ Kartu surah kembali memakai enam warna pastel semantik yang lebih kuat, ikon bes
 
 Aplikasi memakai paket artwork yang diekstrak dari brand board yang disetujui pengguna: logo dan wordmark transparan, ilustrasi header, lima ukuran ikon PWA, serta 15 ilustrasi WebP asli di `icons/reference/`. Seluruh 37 surah dipetakan ke 15 kategori visual melalui `REFERENCE_ART` di app.js. Kategori boleh digunakan bersama; bukan 37 ilustrasi unik dan bukan tafsir ayat. Seluruh nama, ayat, nomor global, dan pengaturan hafalan tetap berasal dari data dan logika lama. SVG lama tetap tersedia sebagai aset cadangan; kartu dan detail kini menampilkan artwork referensi. Semua aset referensi di-precache untuk offline; cache audio, teks dan font yang kompatibel dipertahankan. Resolusi sumber raster terbatas; tidak ada detail baru dari pembesaran.
 
+## Unique artwork v4
+
+Seluruh 37 surah Juz 30 memakai 37 file WebP berbeda di `icons/surah-unique/078.webp` hingga `114.webp`. Pemetaan memakai nomor surah secara langsung agar tidak ada pengulangan kategori. Ikon An-Nas menggambarkan seorang anak dari belakang tanpa fitur wajah dan perisai sebagai simbol perlindungan. Al-Falaq memakai lanskap fajar yang berbeda dari Adh-Dhuha dan Al-Fajr; Al-Fil memakai jejak gajah, bukan figur hewan. Aset berasal dari papan ilustrasi yang disetujui pengguna, dengan transparansi, ukuran dan padding konsisten. Penjelasan singkat pada panel Makna ilustrasi adalah pengingat tema, bukan tafsir lengkap. Seluruh aset baru di-precache; cache audio, font, dan teks serta data Quran dipertahankan. Lapisan UI v4 berada di `ui-v4.css`.
+
 ## Warna surah
 
-Tema visual ditentukan oleh pemetaan `REFERENCE_ART` (dengan field `sky` lama sebagai fallback). Kartu dan halaman detail memakai token yang sama, sehingga warna suatu surah tetap konsisten walaupun filter level berubah.
+Tema visual ditentukan oleh pemetaan `SURAH_ART_THEMES` (dengan field `sky` lama sebagai fallback). Kartu dan halaman detail memakai token yang sama, sehingga warna suatu surah tetap konsisten walaupun filter level berubah.
 
 ## Pemasangan ke layar utama
 

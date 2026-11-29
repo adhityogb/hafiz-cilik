@@ -878,158 +878,49 @@ function surahSaved(s) {
 // Original raster artwork from the approved HafizKu reference kit.
 // These 15 reusable visual categories are mnemonic cues, not verse interpretation.
 // No representations of Allah, angels, prophets, or complete humans/animals.
-const REFERENCE_ART = Object.freeze({
-  "78": [
-    "mountains",
-    "sky"
-  ],
-  "79": [
-    "geometry",
-    "night"
-  ],
-  "80": [
-    "book",
-    "garden"
-  ],
-  "81": [
-    "sunrise",
-    "dawn"
-  ],
-  "82": [
-    "cloud",
-    "sky"
-  ],
-  "83": [
-    "scales",
-    "sun"
-  ],
-  "84": [
-    "cloud",
-    "dusk"
-  ],
-  "85": [
-    "light",
-    "dusk"
-  ],
-  "86": [
-    "light",
-    "night"
-  ],
-  "87": [
-    "book",
-    "sky"
-  ],
-  "88": [
-    "scales",
-    "night"
-  ],
-  "89": [
-    "sunrise",
-    "dawn"
-  ],
-  "90": [
-    "settlement",
-    "dawn"
-  ],
-  "91": [
-    "sunrise",
-    "sun"
-  ],
-  "92": [
-    "moon",
-    "night"
-  ],
-  "93": [
-    "sunrise",
-    "sun"
-  ],
-  "94": [
-    "light",
-    "garden"
-  ],
-  "95": [
-    "leaf",
-    "garden"
-  ],
-  "96": [
-    "book",
-    "sky"
-  ],
-  "97": [
-    "moon",
-    "night"
-  ],
-  "98": [
-    "book",
-    "sky"
-  ],
-  "99": [
-    "mountains",
-    "dusk"
-  ],
-  "100": [
-    "footprints",
-    "dawn"
-  ],
-  "101": [
-    "scales",
-    "night"
-  ],
-  "102": [
-    "scales",
-    "dawn"
-  ],
-  "103": [
-    "clock",
-    "sun"
-  ],
-  "104": [
-    "geometry",
-    "dusk"
-  ],
-  "105": [
-    "kaaba",
-    "dawn"
-  ],
-  "106": [
-    "kaaba",
-    "sun"
-  ],
-  "107": [
-    "book",
-    "garden"
-  ],
-  "108": [
-    "water",
-    "sky"
-  ],
-  "109": [
-    "book",
-    "dusk"
-  ],
-  "110": [
-    "arch",
-    "garden"
-  ],
-  "111": [
-    "leaf",
-    "dawn"
-  ],
-  "112": [
-    "geometry",
-    "dusk"
-  ],
-  "113": [
-    "sunrise",
-    "dawn"
-  ],
-  "114": [
-    "settlement",
-    "garden"
-  ]
+const SURAH_ART_THEMES = Object.freeze({"78":"sky","79":"garden","80":"garden","81":"sun","82":"sky","83":"dawn","84":"sky","85":"dusk","86":"night","87":"garden","88":"sky","89":"dawn","90":"garden","91":"sun","92":"night","93":"sun","94":"garden","95":"garden","96":"sky","97":"night","98":"sky","99":"dusk","100":"dawn","101":"dawn","102":"sun","103":"garden","104":"garden","105":"dusk","106":"dawn","107":"garden","108":"sky","109":"sky","110":"garden","111":"sun","112":"dusk","113":"dawn","114":"night"});
+const SURAH_ART_NOTES = Object.freeze({
+  "78": "Gunung-gunung mengingatkan pada tanda-tanda penciptaan dalam surah yang membahas berita besar.",
+  "79": "Garis gerak menjadi pengingat simbolis tentang kuatnya gerakan yang disebut pada awal surah, bukan penggambaran malaikat.",
+  "80": "Daun dan bentuk yang berpaling menjadi pengingat untuk tidak mengabaikan orang yang ingin belajar dan mendapat petunjuk.",
+  "81": "Matahari dengan pusaran mengingatkan pada matahari yang digulung pada awal surah.",
+  "82": "Bentuk langit yang terpecah menjadi pengingat akan peristiwa terbelahnya langit.",
+  "83": "Timbangan yang tidak seimbang mengingatkan pada larangan berbuat curang dalam takaran dan timbangan.",
+  "84": "Langit yang terbelah dengan cahaya di tengah mengingatkan pada peristiwa yang disebut pada awal surah.",
+  "85": "Gugusan bintang mengingatkan pada langit yang mempunyai gugusan bintang.",
+  "86": "Bintang yang bersinar di malam hari mengingatkan pada Ath-Thariq, bintang yang cahayanya menembus.",
+  "87": "Puncak gunung dan bintang mengingatkan pada tanda-tanda kebesaran ciptaan Allah; bukan penggambaran Allah.",
+  "88": "Gelombang besar menjadi pengingat simbolis tentang peristiwa yang meliputi, bukan gambaran harfiah Hari Pembalasan.",
+  "89": "Cahaya pertama di balik pegunungan mengingatkan pada waktu fajar.",
+  "90": "Gerbang kota mengingatkan pada negeri yang disebut dalam surah dan pentingnya menempuh jalan kebaikan.",
+  "91": "Matahari dengan sinar penuh mengingatkan pada matahari yang disebut pada awal surah.",
+  "92": "Bulan pada langit gelap mengingatkan pada malam ketika menutupi cahaya.",
+  "93": "Matahari pagi mengingatkan pada waktu duha serta pesan harapan dan kasih sayang Allah.",
+  "94": "Pintu yang terbuka menuju cahaya mengingatkan pada kelapangan dan kemudahan bersama kesulitan.",
+  "95": "Buah tin dan zaitun mengingatkan pada dua buah yang disebut pada awal surah.",
+  "96": "Pena dan tinta mengingatkan pada perintah membaca serta nikmat ilmu dan pengajaran.",
+  "97": "Bulan dan bintang yang menggantung mengingatkan pada malam kemuliaan, Lailatulqadar.",
+  "98": "Kitab terbuka bercahaya mengingatkan pada bukti yang nyata dan wahyu yang dibawa Rasul.",
+  "99": "Tanah yang retak mengingatkan pada guncangan bumi dan bahwa setiap amal akan diperlihatkan.",
+  "100": "Jejak tapak dan garis gerak mengingatkan pada kuda yang berlari kencang dalam awal surah.",
+  "101": "Timbangan yang berguncang mengingatkan pada Hari Kiamat serta berat dan ringannya timbangan amal.",
+  "102": "Tumpukan emas mengingatkan pada bahaya berlomba memperbanyak harta dan bermegah-megahan.",
+  "103": "Jam mengingatkan pada pentingnya waktu, iman, amal saleh, serta saling menasihati dalam kebenaran dan kesabaran.",
+  "104": "Bentuk pecah dan kilat menjadi pengingat bahwa celaan, gunjingan, dan ucapan yang menyakiti adalah perbuatan buruk.",
+  "105": "Jejak kaki gajah mengingatkan pada kisah pasukan bergajah tanpa menggambar hewannya.",
+  "106": "Tas perjalanan mengingatkan pada kebiasaan perjalanan dagang kaum Quraisy serta nikmat keamanan dan rezeki.",
+  "107": "Mangkuk mengingatkan pada memberi makan, menolong sesama, dan tidak enggan memberikan bantuan kecil.",
+  "108": "Air yang memancar mengingatkan pada nikmat Al-Kautsar dan pentingnya bersyukur kepada Allah.",
+  "109": "Dua pintu yang terpisah mengingatkan pada keteguhan dalam beribadah kepada Allah dan perbedaan keyakinan.",
+  "110": "Panji kemenangan mengingatkan pada datangnya pertolongan Allah, kemenangan, dan anjuran untuk bertasbih serta memohon ampun.",
+  "111": "Tali sabut mengingatkan pada tali yang disebut dalam surah ini serta akibat dari permusuhan terhadap kebenaran.",
+  "112": "Pola geometri dengan satu pusat menjadi pengingat sederhana tentang tauhid dan keesaan Allah, bukan penggambaran-Nya.",
+  "113": "Cahaya yang muncul dari balik bukit mengingatkan pada waktu subuh dan doa memohon perlindungan dari keburukan.",
+  "114": "Anak yang membelakangi kita dan perisai mengingatkan kita untuk memohon perlindungan Allah dari bisikan kejahatan."
 });
-function surahArt(s) { return './icons/reference/' + (REFERENCE_ART[s.id] || ['book'])[0] + '.webp'; }
-function surahTheme(s) { return (REFERENCE_ART[s.id] || ['book', s.sky])[1]; }
+// Each Juz 30 surah has its own original cropped illustration. No category aliases.
+function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + '.webp'; }
+function surahTheme(s) { return SURAH_ART_THEMES[s.id] || s.sky; }
 let homeFilter = 'all';
 let homeNav = 'home';
 let homeQuery = '';
@@ -1078,7 +969,7 @@ function renderGrid() {
   $('grid').innerHTML = list.map(s => `
     <button class="card card--${surahTheme(s)}" type="button" data-id="${s.id}">
       <span class="card__head">
-        <img class="card__sym" src="${surahArt(s)}" alt="" width="128" height="128" decoding="async">
+        <img class="card__sym" src="${surahArt(s)}" alt="" width="144" height="144" decoding="async">
         <span class="card__grow"></span>
         <span class="card__badges">
           ${hafal.has(s.id) ? `<span class="card__badge">${icon('i-check')}<span class="sr-only">Sudah pernah selesai</span></span>` : ''}
@@ -1087,9 +978,11 @@ function renderGrid() {
         </span>
         <span class="card__no">${s.id}</span>
       </span>
-      <span class="card__ar" dir="rtl" lang="ar">${esc(s.ar)}</span>
-      <span class="card__name">${esc(s.name)}</span>
-      <span class="card__meaning">${esc(s.meaning)}</span>
+      <span class="card__copy">
+        <span class="card__ar" dir="rtl" lang="ar">${esc(s.ar)}</span>
+        <span class="card__name">${esc(s.name)}</span>
+        <span class="card__meaning">${esc(s.meaning)}</span>
+      </span>
       <span class="card__meta">${s.n} ayat</span>
     </button>`).join('');
 }
@@ -1105,6 +998,8 @@ function openSurah(s) {
   view.classList.add('card--' + surahTheme(s));
   $('hero').className = 'hero card--' + surahTheme(s);
   $('heroSym').src = surahArt(s);
+  $('artNote').open = false;
+  $('artExplanation').textContent = SURAH_ART_NOTES[s.id] || '';
   $('heroAr').textContent = s.ar;
   $('heroName').textContent = s.name;
   $('heroMeta').textContent = `${s.n} ayat · ${s.meaning}`;
