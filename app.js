@@ -16,7 +16,7 @@ const REPEATS = [1, 3, 5, 10];
 const GAPS = [0, 1, 2, 4];
 const SPEEDS = [0.75, 0.9, 1, 1.15];
 const $ = id => document.getElementById(id);
-const RELEASE = '20261130ui12';
+const RELEASE = '20261130ui13';
 const TEXT_TIMEOUT_MS = 10000;
 const AUDIO_STALL_MS = 12000;
 const AUDIO_DOWNLOAD_TIMEOUT_MS = 15000;
@@ -70,17 +70,36 @@ const store = {
   }
 };
 
+// Defaults apply to new users; preserve valid stored choices.
+const PRACTICE_DEFAULTS = Object.freeze({
+  reciter: 'ar.alafasy',
+  speed: 1,
+  hideText: false,
+  repeat: 1,
+  gap: 1
+});
+function loadPracticeSettings() {
+  const reciter = store.get('reciter', PRACTICE_DEFAULTS.reciter);
+  const speed = store.get('speed', PRACTICE_DEFAULTS.speed);
+  const hideText = store.get('hideText', PRACTICE_DEFAULTS.hideText);
+  const repeat = store.get('repeat', PRACTICE_DEFAULTS.repeat);
+  const gap = store.get('gap', PRACTICE_DEFAULTS.gap);
+  return {
+    reciter: RECITERS.some(r => r.id === reciter) ? reciter : PRACTICE_DEFAULTS.reciter,
+    speed: SPEEDS.includes(speed) ? speed : PRACTICE_DEFAULTS.speed,
+    hideText: typeof hideText === 'boolean' ? hideText : PRACTICE_DEFAULTS.hideText,
+    repeat: REPEATS.includes(repeat) ? repeat : PRACTICE_DEFAULTS.repeat,
+    gap: GAPS.includes(gap) ? gap : PRACTICE_DEFAULTS.gap
+  };
+}
+
 const state = {
+  ...loadPracticeSettings(),
   level: 'all',
-  hideText: store.get('hideText', false),
   focus: new Set(store.get('focus', [])),
   markers: store.get('markers', {}),
   surah: null,
   verses: [],          // [{no, global, ar, latin, id}]
-  repeat: store.get('repeat', 3),
-  gap: store.get('gap', 1),
-  speed: store.get('speed', 1),
-  reciter: store.get('reciter', RECITERS[0].id),
   stars: store.get('stars', 0),
   saved: new Set(),    // nomor ayat global yang audionya sudah tersimpan
   playing: null,       // {idx, rep, target, chain, sourceIndex}
@@ -1038,7 +1057,7 @@ function surahSaved(s) {
 // No representations of Allah, angels, prophets, or complete humans/animals.
 const SURAH_ART_THEMES = Object.freeze({"1":"garden","78":"sky","79":"garden","80":"garden","81":"sun","82":"sky","83":"dawn","84":"sky","85":"dusk","86":"night","87":"garden","88":"sky","89":"dawn","90":"garden","91":"sun","92":"night","93":"sun","94":"garden","95":"garden","96":"sky","97":"night","98":"sky","99":"dusk","100":"dawn","101":"dawn","102":"sun","103":"garden","104":"garden","105":"dusk","106":"dawn","107":"garden","108":"sky","109":"sky","110":"garden","111":"sun","112":"dusk","113":"dawn","114":"night"});
 // One unique illustration for Al-Fatihah and every surah in Juz 30.
-function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui12'; }
+function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui13'; }
 function surahTheme(s) { return SURAH_ART_THEMES[s.id] || s.sky; }
 let homeFilter = 'all';
 let homeNav = 'home';

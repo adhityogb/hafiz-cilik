@@ -118,3 +118,7 @@ Tiga tujuan: Surah (koleksi, pencarian dan filter tersimpan/panjang), Hafalan (t
 ## v12 – polished controls and Cloudflare hosting
 
 Unified stroke icons, equal navigation tiles, clear target icon versus reward stars, aligned audio buttons, actual focus toggle states, accessible close controls and mobile settings. All 38 original artworks, audio, PIN and offline-first behavior are retained. Cloudflare build command: `python3 -m pip install --disable-pip-version-check Pillow==11.3.0 && python3 tests/build-cloudflare.py`; output directory `dist`. The build validates source syntax, stability regressions and the approved artwork checksum, and publishes only the runtime files, with no-cache headers for the service worker. GitHub Pages remains a fallback. A new host has separate browser-local settings and offline audio.
+
+## v13 – default latihan
+
+Pengguna baru: Syekh Al-Afasy (`ar.alafasy`), kecepatan 1×, teks ayat tampil, ulang tiap ayat 1×, jeda 1 detik. Preferensi valid yang telah tersimpan tetap dipakai; nilai tidak valid kembali ke default. Progres, PIN, target dan cache audio tidak dihapus. Pengujian regresi memeriksa lima default serta pelestarian preferensi lama.

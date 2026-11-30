@@ -53,6 +53,12 @@ run(source.slice(0,source.indexOf('/* ---------- mulai ---------- */')));
 function ok(code,label){assert.ok(run(code),label);console.log('PASS '+label);}
 (async()=>{
   ok("SURAHS.length===38 && SURAHS[0].id===1 && defaultBrowseLevel()==='all'",'38 surahs and default browse mode');
+  ok("state.reciter==='ar.alafasy' && state.speed===1 && state.hideText===false && state.repeat===1 && state.gap===1",'new install uses requested practice defaults');
+  run("store.set('reciter','ar.husary');store.set('speed',0.9);store.set('hideText',true);store.set('repeat',5);store.set('gap',0)");
+  ok("(()=>{const s=loadPracticeSettings();return s.reciter==='ar.husary'&&s.speed===0.9&&s.hideText===true&&s.repeat===5&&s.gap===0})()",'saved practice choices survive release including zero gap');
+  run("store.set('reciter','unknown');store.set('speed',99);store.set('hideText',null);store.set('repeat',0);store.set('gap',99)");
+  ok("JSON.stringify(loadPracticeSettings())===JSON.stringify(PRACTICE_DEFAULTS)",'invalid saved settings fall back to requested defaults');
+  run("['reciter','speed','hideText','repeat','gap'].forEach(k=>store.del(k));");
   run("state.focus.add(1);store.set('focusModeEnabled',true)");
   ok("defaultBrowseLevel()==='focus' && browseLevelRequiresPin('all') && !browseLevelRequiresPin('focus')",'focus restriction retained');
   run("store.set('focusModeEnabled',false)");
