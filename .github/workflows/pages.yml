@@ -98,9 +98,12 @@ jobs:
           assert "document.addEventListener('touchend'" not in app, 'global touchend blocker returned'
           assert "document.addEventListener('gesturestart'" not in app, 'global gesture blocker returned'
           # PIN gates navigation only while the parent explicitly enables focus mode.
-          assert 'parentBrowseUnlocked' not in app, 'session-wide parent tab unlock must not return'
-          assert "const locked = browseLevelRequiresPin('all');" in app
-          assert "focusModeEnabled() && parentProtectionEnabled() && levelKey !== 'focus'" in app
+          assert "focusModeEnabled() && !libraryAccessGranted && levelKey !== 'focus'" in app
+          assert "if (levelKey === 'focus') libraryAccessGranted = false;" in app
+          assert "if (!canOpenSurah(s))" in app
+          assert "parentAction && !parentSettingsAuthorized()" in app
+          assert index.count('class="nav-btn"') == 3
+          assert 'id="btnTune"' not in index and index.count('class="parent-group"') == 4
           assert "state.level = defaultBrowseLevel();" in app
           assert 'artNote' not in index and 'artExplanation' not in app
           assert "state.surah.id !== 1 && state.surah.id !== 9" in app

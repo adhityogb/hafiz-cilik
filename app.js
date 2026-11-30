@@ -16,7 +16,7 @@ const REPEATS = [1, 3, 5, 10];
 const GAPS = [0, 1, 2, 4];
 const SPEEDS = [0.75, 0.9, 1, 1.15];
 const $ = id => document.getElementById(id);
-const RELEASE = '20261130ui10';
+const RELEASE = '20261130ui11';
 const TEXT_TIMEOUT_MS = 10000;
 const AUDIO_STALL_MS = 12000;
 const AUDIO_DOWNLOAD_TIMEOUT_MS = 15000;
@@ -250,11 +250,12 @@ const parentGateState = {
   nativeVerification: null
 };
 
-function parentProtectionEnabled() {
-  return store.get('parentGateEnabled', true) !== false;
-}
+let libraryAccessGranted = false;
+let parentSettingsOpen = false;
 
-// Browse the entire library unless a parent explicitly enables the target-only mode.
+function parentProtectionEnabled() {
+  return focusModeEnabled() || store.get('parentGateEnabled', true) !== false;
+}
 function focusModeEnabled() {
   return store.get('focusModeEnabled', false) === true && state.focus.size > 0;
 }
@@ -262,8 +263,24 @@ function defaultBrowseLevel() {
   return focusModeEnabled() ? 'focus' : 'all';
 }
 function browseLevelRequiresPin(levelKey) {
-  return focusModeEnabled() && parentProtectionEnabled() && levelKey !== 'focus';
+  return focusModeEnabled() && !libraryAccessGranted && levelKey !== 'focus';
 }
+function canOpenSurah(s) {
+  return !!s && (!focusModeEnabled() || libraryAccessGranted || state.focus.has(s.id));
+}
+function canManageDownloads() {
+  return !focusModeEnabled() || libraryAccessGranted;
+}
+function parentSettingsAuthorized() {
+  return parentSettingsOpen && !$('sheet').classList.contains('hidden') && !sessionSuspended;
+}
+function nextPracticeTarget(hafal) {
+  const targets = SURAHS.filter(s => state.focus.has(s.id));
+  const last = targets.find(s => s.id === +store.get('lastPracticedTarget', 0));
+  if (last && !hafal.has(last.id)) return last;
+  return targets.find(s => !hafal.has(s.id)) || last || targets[0] || null;
+}
+
 function hasParentPin() {
   return Boolean(store.get('parentPinHash', '') && store.get('parentPinSalt', ''));
 }
@@ -680,9 +697,10 @@ function updateParentGateCopy() {
     submit.textContent = 'Simpan PIN';
   } else {
     if (parentGateState.pendingLevel) {
-      const level = LEVELS.find(item => item.key === parentGateState.pendingLevel);
-      title.textContent = level ? 'Buka ' + level.label : 'Buka Tab';
-      hint.textContent = 'Masukkan PIN 4 digit Orang Tua untuk membuka tab ini.';
+      title.textContent = parentGateState.pendingLevel === 'enable-focus' ? 'Aktifkan Mode Fokus' : 'Buka Semua Surah';
+      hint.textContent = parentGateState.pendingLevel === 'enable-focus'
+        ? 'Masukkan PIN Orang Tua untuk mengunci latihan ke surah target.'
+        : 'Koleksi terkunci selama Mode Fokus. Masukkan PIN Orang Tua untuk membuka sementara.';
     } else {
       title.textContent = 'Pengaturan Orang Tua';
       hint.textContent = 'Masukkan PIN 4 digit untuk membuka pengaturan.';
@@ -778,31 +796,68 @@ function registerWrongParentPin() {
 function updateParentSecurityControls() {
   const toggle = $('btnParentProtection');
   const change = $('btnChangeParentPin');
-  if (toggle) toggle.setAttribute('aria-checked', String(parentProtectionEnabled()));
+  if (toggle) {
+    toggle.setAttribute('aria-checked', String(parentProtectionEnabled()));
+    toggle.disabled = focusModeEnabled();
+  }
+  $('pinPolicyHint').textContent = focusModeEnabled()
+    ? 'PIN wajib selama Mode Fokus aktif. Nonaktifkan Mode Fokus terlebih dahulu jika ingin mengubah proteksi.'
+    : 'PIN melindungi pengaturan orang tua. Biarkan aktif agar anak tidak mengubah pengaturan.';
   if (change) change.disabled = !hasParentPin();
   refreshParentRecoveryControls();
 }
 
 function activateLevel(levelKey) {
+  if (levelKey !== 'focus' && !LEVELS.some(l => l.key === levelKey)) return false;
+  if (browseLevelRequiresPin(levelKey)) return false;
+  if (levelKey === 'focus') libraryAccessGranted = false;
   resetHomeFilters(levelKey === 'focus' ? 'focus' : 'home');
   $('levelPanel').open = false;
   state.level = levelKey;
   store.set('level', state.level);
   renderLevels();
-  renderGrid();
+  if (!$('viewSurah').classList.contains('hidden')) backHome();
+  else renderGrid();
+  return true;
 }
 
 function requestLevelChange(levelKey) {
-  if (!browseLevelRequiresPin(levelKey)) {
-    activateLevel(levelKey);
+  if (!browseLevelRequiresPin(levelKey)) return activateLevel(levelKey);
+  parentGateState.pendingLevel = 'all';
+  openParentGate(hasParentPin() ? 'unlock' : 'setup-first');
+  return false;
+}
+function activateFocusMode() {
+  if (!state.focus.size || !hasParentPin()) return false;
+  store.set('parentGateEnabled', true);
+  store.set('focusModeEnabled', true);
+  libraryAccessGranted = false;
+  closeSheet(false);
+  activateLevel('focus');
+  window.scrollTo({top:0,behavior:'auto'});
+  toast('Mode Fokus aktif · koleksi terkunci');
+  return true;
+}
+function finishParentGateAction(pendingLevel) {
+  if (pendingLevel === 'enable-focus') {
+    if (!activateFocusMode()) openSheet();
     return;
   }
-
-  parentGateState.pendingLevel = levelKey;
-  openParentGate(hasParentPin() ? 'unlock' : 'setup-first');
+  if (pendingLevel) {
+    // Grant only this in-memory library visit, after successful PIN verification.
+    libraryAccessGranted = focusModeEnabled();
+    activateLevel('all');
+    window.scrollTo({top:0,behavior:'auto'});
+    toast('Koleksi dibuka sementara oleh orang tua');
+    return;
+  }
+  openSheet();
 }
-
 function requestParentSettings() {
+  if (focusModeEnabled() && libraryAccessGranted) {
+    libraryAccessGranted = false;
+    activateLevel('focus');
+  }
   parentGateState.pendingLevel = null;
   if (!parentProtectionEnabled()) {
     openSheet();
@@ -811,6 +866,10 @@ function requestParentSettings() {
   openParentGate(hasParentPin() ? 'unlock' : 'setup-first');
 }
 
+function requestParentSettingsForPin() {
+  parentGateState.pendingLevel = null;
+  openParentGate(hasParentPin() ? 'unlock' : 'setup-first');
+}
 function beginChangeParentPin() {
   closeSheet(false);
   openParentGate('change-verify');
@@ -854,13 +913,8 @@ async function submitParentPin(pin) {
     const pendingLevel = parentGateState.pendingLevel;
     parentGateState.pendingLevel = null;
     closeParentGate(false);
-    if (pendingLevel) {
-      activateLevel(pendingLevel);
-      toast('Tab dibuka dengan PIN Orang Tua');
-    } else {
-      openSheet();
-      toast(changed ? 'PIN Orang Tua sudah diubah' : 'PIN aktif · aktifkan Face ID/Touch ID untuk pemulihan');
-    }
+    finishParentGateAction(pendingLevel);
+    if (!pendingLevel) toast(changed ? 'PIN Orang Tua sudah diubah' : 'PIN aktif · pemulihan perangkat tersedia di Keamanan');
     return;
   }
 
@@ -887,12 +941,7 @@ async function submitParentPin(pin) {
   const pendingLevel = parentGateState.pendingLevel;
   parentGateState.pendingLevel = null;
   closeParentGate(false);
-  if (pendingLevel) {
-    activateLevel(pendingLevel);
-    toast('Tab dibuka dengan PIN Orang Tua');
-  } else {
-    openSheet();
-  }
+  finishParentGateAction(pendingLevel);
 }
 
 
@@ -935,16 +984,13 @@ function addStar(n) {
 
 /* ---------- layar 1: daftar surah ---------- */
 function renderLevels() {
-  const locked = browseLevelRequiresPin('all');
-  const focusChip = `<button class="chip chip--focus" type="button" data-level="focus" aria-pressed="${state.level === 'focus'}">Target Hafalan <small>${state.focus.size || 0} surah</small></button>`;
-  $('levels').innerHTML = focusChip + LEVELS.map(l => `
-    <button class="chip ${locked ? 'chip--locked' : ''}" type="button" data-level="${l.key}" aria-pressed="${l.key === state.level}" ${locked ? 'aria-label="' + esc(l.label) + ', terkunci untuk anak"' : ''}>
-      ${locked ? icon('i-lock', 'chip__lock') : ''}${esc(l.label)} <small>${esc(l.hint)}</small>
+  const choices = [LEVELS.find(l => l.key === 'all'), ...LEVELS.filter(l => l.key !== 'all')];
+  $('levels').innerHTML = choices.map(l => `
+    <button class="chip" type="button" data-level="${l.key}" aria-pressed="${l.key === state.level}">
+      ${l.key === 'all' ? 'Semua panjang' : esc(l.hint)}
     </button>`).join('');
-  const activeLevel = LEVELS.find(l => l.key === state.level);
-  $('levelCurrent').textContent = state.level === 'focus' ? 'Target Hafalan' : (activeLevel ? activeLevel.label : 'Semua surah');
+  $('levelCurrent').textContent = state.level === 'all' && homeFilter === 'all' ? 'Filter' : 'Filter aktif';
 }
-
 
 function getMarker(surahId) {
   return +((state.markers && state.markers[surahId]) || 0);
@@ -992,7 +1038,7 @@ function surahSaved(s) {
 // No representations of Allah, angels, prophets, or complete humans/animals.
 const SURAH_ART_THEMES = Object.freeze({"1":"garden","78":"sky","79":"garden","80":"garden","81":"sun","82":"sky","83":"dawn","84":"sky","85":"dusk","86":"night","87":"garden","88":"sky","89":"dawn","90":"garden","91":"sun","92":"night","93":"sun","94":"garden","95":"garden","96":"sky","97":"night","98":"sky","99":"dusk","100":"dawn","101":"dawn","102":"sun","103":"garden","104":"garden","105":"dusk","106":"dawn","107":"garden","108":"sky","109":"sky","110":"garden","111":"sun","112":"dusk","113":"dawn","114":"night"});
 // One unique illustration for Al-Fatihah and every surah in Juz 30.
-function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui10'; }
+function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui11'; }
 function surahTheme(s) { return SURAH_ART_THEMES[s.id] || s.sky; }
 let homeFilter = 'all';
 let homeNav = 'home';
@@ -1008,16 +1054,33 @@ function resetHomeFilters(nav = 'home') {
   const search = $('surahSearch'); if (search) search.value = '';
 }
 function renderHomeChrome(hafal, scopedCount, visibleCount) {
+  const inFocus = state.level === 'focus';
+  homeNav = inFocus ? 'focus' : 'home';
   const total = state.focus.size;
-  $('goalPanel').classList.toggle('hidden', total === 0);
   const done = Array.from(state.focus).filter(id => hafal.has(id)).length;
-  $('goalSummary').textContent = total ? done + ' dari ' + total + ' surah selesai didengarkan' : 'Pilih target melalui Pengaturan Orang Tua';
+  $('homeTitle').textContent = inFocus ? 'Hafalanku' : 'Semua Surah';
+  $('scopeSummary').textContent = inFocus
+    ? (total ? total + ' surah dalam program latihan' : 'Latihan bersama orang tua')
+    : visibleCount + (visibleCount !== scopedCount ? ' dari ' + scopedCount : '') + ' surah · Al-Fatihah & Juz 30';
+  $('focusModeBadge').classList.toggle('hidden', !inFocus || !focusModeEnabled());
+  $('libraryAccessBanner').classList.toggle('hidden', inFocus || !focusModeEnabled() || !libraryAccessGranted);
+  $('browseTools').classList.toggle('hidden', inFocus);
+  $('goalPanel').classList.toggle('hidden', !inFocus || total === 0);
+  $('goalSummary').textContent = done + ' dari ' + total + ' surah selesai didengarkan';
   $('goalProgress').max = Math.max(1, total);
   $('goalProgress').value = done;
   $('goalCount').textContent = done + ' / ' + total;
-  const level = LEVELS.find(l => l.key === state.level);
-  const label = state.level === 'focus' ? 'Target Hafalan' : (level ? level.label : 'Surah');
-  $('scopeSummary').textContent = label + ' · ' + visibleCount + (visibleCount !== scopedCount ? ' dari ' + scopedCount : '') + ' surah';
+  const next = inFocus ? nextPracticeTarget(hafal) : null;
+  $('btnContinue').classList.toggle('hidden', !next);
+  $('continueLabel').textContent = next && done === total ? 'Ulangi latihan' : 'Lanjutkan latihan';
+  $('continueName').textContent = next ? next.name + ' · ' + next.n + ' ayat' : '';
+  $('targetListTitle').classList.toggle('hidden', !inFocus || total === 0);
+  $('targetListCount').textContent = total + ' surah';
+  $('navLibraryLock').classList.toggle('hidden', !browseLevelRequiresPin('all'));
+  $('navParentLock').classList.toggle('hidden', !parentProtectionEnabled());
+  $('navSurah').setAttribute('aria-label', browseLevelRequiresPin('all') ? 'Surah, terkunci, perlu PIN Orang Tua' : 'Surah');
+  $('btnSheet').setAttribute('aria-label', parentProtectionEnabled() ? 'Orang Tua, perlu PIN' : 'Orang Tua');
+  $('levelCurrent').textContent = state.level === 'all' && homeFilter === 'all' ? 'Filter' : 'Filter aktif';
   document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === homeFilter)));
   document.querySelectorAll('[data-nav]').forEach(b => {
     if (b.dataset.nav === homeNav && $('viewSurah').classList.contains('hidden')) b.setAttribute('aria-current', 'page');
@@ -1025,11 +1088,18 @@ function renderHomeChrome(hafal, scopedCount, visibleCount) {
   });
 }
 function renderGrid() {
+  // Defence in depth: a stale level/filter must never widen the child view.
+  if (browseLevelRequiresPin(state.level)) {
+    state.level = 'focus';
+    resetHomeFilters('focus');
+  }
+  const inFocus = state.level === 'focus';
   const level = LEVELS.find(l => l.key === state.level) || LEVELS.find(l => l.key === 'all');
-  const scoped = state.level === 'focus' ? SURAHS.filter(s => state.focus.has(s.id)) : SURAHS.filter(level.test);
+  const scoped = inFocus ? SURAHS.filter(s => state.focus.has(s.id)) : SURAHS.filter(s => canOpenSurah(s) && level.test(s));
   const hafal = new Set(store.get('hafal', []));
   const query = homeQuery.trim().toLocaleLowerCase('id').replace(/['’\-\s]/g, '');
   const list = scoped.filter(s => {
+    if (inFocus) return true;
     if (homeFilter === 'offline' && !surahSaved(s)) return false;
     if (homeFilter === 'unfinished' && hafal.has(s.id)) return false;
     const haystack = [s.name, s.ar, s.meaning, String(s.id)].join(' ').toLocaleLowerCase('id').replace(/['’\-\s]/g, '');
@@ -1038,12 +1108,12 @@ function renderGrid() {
   renderHomeChrome(hafal, scoped.length, list.length);
 
   if (!scoped.length && state.level === 'focus') {
-    setGridMarkup(`<div class="empty-focus empty-target"><img class="empty-icon" src="./icons/reference/book.webp" width="128" height="128" alt=""><b>Yuk, pilih surah pertama!</b><span>Minta orang tua memilih target hafalanmu.</span><button type="button" class="btn btn--go" data-empty-settings="true">Pilih target</button></div>`);
+    setGridMarkup(`<div class="empty-focus empty-target"><img class="empty-icon" src="./icons/reference/book.webp" width="128" height="128" alt=""><b>Belum ada target hafalan</b><span>Minta orang tua memilih surah untuk latihanmu.</span><button type="button" class="btn btn--go" data-empty-settings="true">Atur target bersama orang tua</button></div>`);
     return;
   }
 
   if (!list.length) {
-    setGridMarkup('<div class="empty-focus"><b>Belum ada surah yang cocok</b><span>Coba kata kunci atau filter lain dalam level aktif.</span></div>');
+    setGridMarkup('<div class="empty-focus"><b>' + (homeFilter === 'offline' && !homeQuery ? 'Belum ada surah tersimpan' : 'Belum ada surah yang cocok') + '</b><span>' + (homeFilter === 'offline' ? 'Pilih surah untuk menyimpan audio saat terhubung internet.' : 'Coba kata kunci atau panjang surah yang lain.') + '</span><button class="btn btn--soft" type="button" data-reset-filters="true">Hapus filter</button></div>');
     return;
   }
   setGridMarkup(list.map((s, index) => `
@@ -1072,6 +1142,11 @@ function renderGrid() {
 
 /* ---------- layar 2: pemutar ---------- */
 function openSurah(s) {
+  if (sessionSuspended) return false;
+  if (!canOpenSurah(s)) {
+    if (!sessionSuspended) toast('Surah di luar target. Buka koleksi dengan PIN Orang Tua.');
+    return false;
+  }
   cancelTextLoad();
   cancelSave();
   stopAll();
@@ -1103,6 +1178,7 @@ function openSurah(s) {
   $('btnBack').focus();
 
   loadText(s);
+  return true;
 }
 
 function backHome() {
@@ -1126,11 +1202,9 @@ function renderSegs() {
     <button class="chip" type="button" data-gap="${g}" aria-pressed="${g === state.gap}">${g === 0 ? 'Tanpa' : g + ' dtk'}</button>`).join('');
   $('segSpeed').innerHTML = SPEEDS.map(v => `
     <button class="chip" type="button" data-speed="${v}" aria-pressed="${v === state.speed}">${v + '×'}</button>`).join('');
-  const sum = $('tuneSum');
-  if (sum) sum.textContent = `${state.repeat}× · ${state.gap === 0 ? 'tanpa jeda' : state.gap + ' dtk jeda'}`;
   const info = $('playerInfo');
   const reciter = RECITERS.find(r => r.id === state.reciter);
-  if (info) info.textContent = 'Qari: ' + (reciter ? reciter.name : RECITERS[0].name) + ' · Kecepatan ' + state.speed + '×';
+  if (info) info.textContent = (reciter ? reciter.name : RECITERS[0].name) + ' · ' + state.repeat + '× ulang · ' + (state.gap ? state.gap + ' dtk jeda' : 'tanpa jeda') + ' · ' + state.speed + '×';
 }
 
 function renderVerses() {
@@ -1337,6 +1411,8 @@ function stopAll() {
 }
 
 function playAyah(idx, chain) {
+  if (sessionSuspended || !canOpenSurah(state.surah) || !Number.isInteger(idx) || !state.verses[idx]) return;
+  if (state.focus.has(state.surah.id) && +store.get('lastPracticedTarget', 0) !== state.surah.id) store.set('lastPracticedTarget', state.surah.id);
   if (state.playing && state.playing.idx === idx && !chain) { stopAll(); return; }
   const wasChain = chain === undefined ? (state.playing ? state.playing.chain : false) : chain;
   clearAudioWatchdog();
@@ -1564,6 +1640,7 @@ function cancelSave(notify = false) {
 }
 
 async function saveSurah() {
+  if (!canManageDownloads() || !canOpenSurah(state.surah)) return;
   if (saveJob) { cancelSave(true); return; }
   const s = state.surah;
   if (!s || sessionSuspended) return;
@@ -1625,7 +1702,9 @@ function updateSaveBtn() {
   const busy = !!saveJob;
   const s = state.surah;
   const ok = !!s && surahSaved(s);
+  btn.classList.toggle('hidden', !canManageDownloads());
   btn.disabled = false;
+  $('playerBar').classList.toggle('player-bar--focus', !canManageDownloads());
   btn.querySelector('use').setAttribute('href', busy ? '#i-stop' : ok ? '#i-saved' : '#i-download');
   btn.title = busy ? 'Batalkan penyimpanan audio' : ok ? 'Sudah tersimpan di perangkat' : 'Simpan untuk dipakai tanpa internet';
   btn.setAttribute('aria-label', btn.title);
@@ -1670,13 +1749,20 @@ function renderFocusPicker() {
   if (clear) clear.disabled = total === 0;
   if (use) {
     use.disabled = total === 0;
-    use.textContent = focusModeEnabled() ? 'Tampilkan Semua Surah' : 'Aktifkan Fokus Hafalan';
+    use.setAttribute('aria-checked', String(focusModeEnabled()));
+    use.setAttribute('aria-label', focusModeEnabled() ? 'Nonaktifkan Mode Fokus' : 'Aktifkan Mode Fokus');
   }
   const modeStatus = $('focusModeStatus');
-  if (modeStatus) modeStatus.textContent = focusModeEnabled() ? 'Fokus aktif' : 'Semua surah';
+  if (modeStatus) modeStatus.textContent = focusModeEnabled() ? 'Mode Fokus aktif' : 'Belajar bebas';
 }
 
 function openSheet() {
+  if (sessionSuspended) return;
+  parentSettingsOpen = true;
+  $('programSettings').open = true;
+  $('practiceSettings').open = false;
+  $('offlineSettings').open = false;
+  $('securitySettings').open = false;
   renderReciters();
   renderFocusPicker();
   const hideBtn = $('btnHideText');
@@ -1688,43 +1774,53 @@ function openSheet() {
   $('btnCloseSheet').focus();
 }
 function closeSheet(restoreFocus = true) {
+  parentSettingsOpen = false;
   $('sheet').classList.add('hidden');
   if (restoreFocus) $('btnSheet').focus();
 }
 
 /* ---------- kejadian ---------- */
-document.addEventListener('click', async e => {
+async function handleAppClick(e) {
   const t = e.target.closest('button');
-  if (!t) return;
+  if (!t || sessionSuspended || t.disabled) return;
+  if (!$('parentGate').classList.contains('hidden') && !t.closest('#parentGate')) return;
+  if (!$('sheet').classList.contains('hidden') && !t.closest('#sheet')) return;
+  if (!$('installSheet').classList.contains('hidden') && !t.closest('#installSheet')) return;
+  const parentAction = t.dataset.repeat !== undefined || t.dataset.gap !== undefined ||
+    t.dataset.speed !== undefined || t.dataset.focus !== undefined || t.dataset.reciter !== undefined ||
+    ['btnHideText','btnParentProtection','btnChangeParentPin','btnSetupParentRecovery','btnClearFocus','btnUseFocus','btnClearAudio','btnResetStars'].includes(t.id);
+  if (parentAction && !parentSettingsAuthorized()) return;
 
-  if (t.dataset.emptySettings) {
-    requestParentSettings();
+  if (t.dataset.emptySettings) { requestParentSettings(); return; }
+  if (t.id === 'btnContinue') {
+    if (state.level !== 'focus') return;
+    const s = nextPracticeTarget(new Set(store.get('hafal', [])));
+    if (s) openSurah(s);
     return;
   }
+  if (t.id === 'btnRelockLibrary') { activateLevel('focus'); return; }
   if (t.dataset.nav) {
-    if (!$('viewSurah').classList.contains('hidden')) backHome();
-    const nav = t.dataset.nav;
-    if (nav === 'focus') {
-      requestLevelChange('focus');
-    } else if (nav === 'home') {
-      requestLevelChange('all');
-    } else {
-      if (!focusModeEnabled()) activateLevel('all');
-      resetHomeFilters(nav);
-      homeFilter = 'offline';
-      renderGrid();
-    }
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (t.dataset.nav === 'focus') requestLevelChange('focus');
+    else if (t.dataset.nav === 'home') requestLevelChange('all');
+    window.scrollTo({top:0,behavior:'auto'});
     return;
+  }
+  if (t.dataset.resetFilters) {
+    if (state.level === 'focus' || browseLevelRequiresPin('all')) return;
+    activateLevel('all'); return;
   }
   if (t.dataset.filter) {
+    if (state.level === 'focus' || browseLevelRequiresPin('all') || !['all','offline'].includes(t.dataset.filter)) return;
     homeFilter = t.dataset.filter;
-    homeNav = homeFilter === 'offline' ? 'offline' : (state.level === 'focus' && homeNav === 'focus' ? 'focus' : 'home');
+    $('levelPanel').open = false;
     renderGrid();
     return;
   }
   if (t.dataset.level) {
-    requestLevelChange(t.dataset.level);
+    if (state.level === 'focus' || browseLevelRequiresPin('all') || !LEVELS.some(l => l.key === t.dataset.level)) return;
+    state.level = t.dataset.level;
+    $('levelPanel').open = false;
+    renderLevels(); renderGrid();
     return;
   }
   if (t.dataset.id) {
@@ -1733,15 +1829,15 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.idx !== undefined) { playAyah(+t.dataset.idx, false); return; }
-  if (t.dataset.repeat) {
+  if (t.dataset.repeat && REPEATS.includes(+t.dataset.repeat)) {
     state.repeat = +t.dataset.repeat; store.set('repeat', state.repeat);
     if (state.playing) { state.playing.target = state.repeat; paintRepeat(state.playing.idx); }
     renderSegs(); return;
   }
-  if (t.dataset.gap !== undefined && t.dataset.gap !== '') {
+  if (t.dataset.gap !== undefined && t.dataset.gap !== '' && GAPS.includes(+t.dataset.gap)) {
     state.gap = +t.dataset.gap; store.set('gap', state.gap); renderSegs(); return;
   }
-  if (t.dataset.speed) {
+  if (t.dataset.speed && SPEEDS.includes(+t.dataset.speed)) {
     state.speed = +t.dataset.speed; store.set('speed', state.speed);
     if (audio) audio.playbackRate = state.speed;
     renderSegs(); return;
@@ -1777,24 +1873,26 @@ document.addEventListener('click', async e => {
 
   if (t.dataset.focus) {
     const id = +t.dataset.focus;
+    if (!SURAHS.some(s => s.id === id)) return;
     if (state.focus.has(id)) state.focus.delete(id); else state.focus.add(id);
     store.set('focus', Array.from(state.focus));
     if (!state.focus.size && store.get('focusModeEnabled', false)) {
       store.set('focusModeEnabled', false);
-      if (!$('viewSurah').classList.contains('hidden')) backHome();
+      libraryAccessGranted = false;
       activateLevel('all');
     } else if (focusModeEnabled() && state.surah && !state.focus.has(state.surah.id) && !$('viewSurah').classList.contains('hidden')) {
       backHome();
       activateLevel('focus');
     }
     renderFocusPicker();
+    updateParentSecurityControls();
     renderLevels();
     renderGrid();
     return;
   }
 
   if (t.dataset.reciter) {
-    if (t.dataset.reciter !== state.reciter) {
+    if (RECITERS.some(r => r.id === t.dataset.reciter) && t.dataset.reciter !== state.reciter) {
       cancelSave();
       cancelSavedScan();
       stopAll();
@@ -1819,12 +1917,6 @@ document.addEventListener('click', async e => {
       }
       toast(state.hideText ? 'Mode fokus aktif: hanya nomor ayat' : 'Teks ayat ditampilkan');
       break;
-    case 'btnTune': {
-      const open = t.getAttribute('aria-expanded') === 'true';
-      t.setAttribute('aria-expanded', String(!open));
-      $('tune').classList.toggle('hidden', open);
-      break;
-    }
     case 'btnBack': backHome(); break;
     case 'btnAll': toggleAll(); break;
     case 'btnSave': saveSurah(); break;
@@ -1832,15 +1924,13 @@ document.addEventListener('click', async e => {
     case 'btnSheet': requestParentSettings(); break;
     case 'btnCloseSheet': closeSheet(); break;
     case 'btnParentProtection': {
+      if (focusModeEnabled()) { toast('Nonaktifkan Mode Fokus terlebih dahulu'); break; }
       const enabled = parentProtectionEnabled();
-      store.set('parentGateEnabled', !enabled);
-      if (!enabled && focusModeEnabled()) {
-        if (!$('viewSurah').classList.contains('hidden') && state.surah && !state.focus.has(state.surah.id)) backHome();
-        activateLevel('focus');
-      } else {
-        renderLevels();
+      if (!enabled && !hasParentPin()) {
+        closeSheet(false); requestParentSettingsForPin(); break;
       }
-      updateParentSecurityControls();
+      store.set('parentGateEnabled', !enabled);
+      renderLevels(); renderGrid(); updateParentSecurityControls();
       toast(enabled ? 'Proteksi PIN dimatikan' : 'Proteksi PIN diaktifkan');
       break;
     }
@@ -1867,20 +1957,25 @@ document.addEventListener('click', async e => {
       state.focus.clear();
       store.set('focus', []);
       store.set('focusModeEnabled', false);
-      if (!$('viewSurah').classList.contains('hidden')) backHome();
+      libraryAccessGranted = false;
       activateLevel('all');
-      renderFocusPicker();
+      renderFocusPicker(); updateParentSecurityControls();
       toast('Target Hafalan dikosongkan · semua surah ditampilkan');
       break;
     case 'btnUseFocus':
-      if (state.focus.size) {
-        const next = !focusModeEnabled();
-        store.set('focusModeEnabled', next);
-        if (!$('viewSurah').classList.contains('hidden')) backHome();
-        activateLevel(defaultBrowseLevel());
-        closeSheet();
-        window.scrollTo({ top: 0, behavior: 'auto' });
-        toast(next ? 'Fokus Hafalan aktif' : 'Semua surah ditampilkan');
+      if (!state.focus.size) break;
+      if (focusModeEnabled()) {
+        store.set('focusModeEnabled', false);
+        libraryAccessGranted = false;
+        closeSheet(false);
+        activateLevel('all');
+        toast('Belajar bebas · semua surah tersedia');
+      } else if (!hasParentPin() || !parentProtectionEnabled()) {
+        closeSheet(false);
+        parentGateState.pendingLevel = 'enable-focus';
+        openParentGate(hasParentPin() ? 'unlock' : 'setup-first');
+      } else {
+        activateFocusMode();
       }
       break;
     case 'btnClearAudio':
@@ -1899,9 +1994,13 @@ document.addEventListener('click', async e => {
       renderSky(); renderGrid(); toast('Bintang dimulai dari nol');
       break;
   }
-});
+}
+document.addEventListener('click', handleAppClick);
 
-$('surahSearch').addEventListener('input', e => { homeQuery = e.target.value; renderGrid(); });
+$('surahSearch').addEventListener('input', e => {
+  if (state.level === 'focus' || browseLevelRequiresPin('all')) return;
+  homeQuery = e.target.value; renderGrid();
+});
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 $('parentGate').addEventListener('click', e => { if (e.target.id === 'parentGate') closeParentGate(); });
 $('btnCancelParentGate').addEventListener('click', () => closeParentGate());
@@ -1957,9 +2056,13 @@ function suspendAudioSession() {
   if (!$('sheet').classList.contains('hidden')) closeSheet(false);
   if (!$('parentGate').classList.contains('hidden') && parentGateState.nativeVerification === null) closeParentGate(false);
   if (!$('installSheet').classList.contains('hidden')) $('installSheet').classList.add('hidden');
-  if (focusModeEnabled() && parentProtectionEnabled()) {
-    if (!$('viewSurah').classList.contains('hidden') && state.surah && !state.focus.has(state.surah.id)) backHome();
+  // No temporary library permission survives app suspension.
+  libraryAccessGranted = false;
+  if (focusModeEnabled()) {
     if (state.level !== 'focus') activateLevel('focus');
+    else if (state.surah && !canOpenSurah(state.surah)) backHome();
+    renderGrid();
+    updateSaveBtn();
   }
 }
 function resumeAudioSession() {
@@ -2085,6 +2188,8 @@ $('installSheet').addEventListener('click', event => {
 
 /* ---------- mulai ---------- */
 (function init() {
+  libraryAccessGranted = false;
+  state.focus = new Set([...state.focus].filter(id => SURAHS.some(s => s.id === id)));
   state.level = defaultBrowseLevel();
   store.set('level', state.level);
   resetHomeFilters(state.level === 'focus' ? 'focus' : 'home');

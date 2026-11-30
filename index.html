@@ -16,14 +16,14 @@
     window.dispatchEvent(new Event('installready'));
   });
 </script>
-<link rel="manifest" href="./manifest.webmanifest?v=20261130ui10">
+<link rel="manifest" href="./manifest.webmanifest?v=20261130ui11">
 <link rel="icon" href="./icons/favicon-48-v5.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-v5.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Amiri+Quran&display=swap" media="print" onload="this.media='all'">
 
-<link rel="stylesheet" href="./app.css?v=20261130ui10">
-<link rel="stylesheet" href="./ui-v4.css?v=20261130ui10">
+<link rel="stylesheet" href="./app.css?v=20261130ui11">
+<link rel="stylesheet" href="./ui-v4.css?v=20261130ui11">
 </head>
 <body>
 
@@ -121,26 +121,41 @@
   </header>
 
   <!-- ====================== layar 1: pilih surah ====================== -->
+
   <main id="viewHome">
+    <div class="lede home-heading">
+      <div><h2 id="homeTitle">Semua Surah</h2><p id="scopeSummary">38 surah · Al-Fatihah &amp; Juz 30</p></div>
+      <span class="focus-indicator hidden" id="focusModeBadge"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> Fokus aktif</span>
+    </div>
+    <div class="library-access hidden" id="libraryAccessBanner">
+      <div><b>Akses orang tua</b><span>Koleksi dibuka sementara.</span></div>
+      <button class="btn btn--soft" type="button" id="btnRelockLibrary"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg>Kunci kembali</button>
+    </div>
     <section class="goal hidden" id="goalPanel" aria-labelledby="goalTitle">
       <span class="goal__icon" aria-hidden="true"><img src="./icons/reference/book.webp" alt="" width="128" height="128"></span>
-      <div class="goal__body"><h2 id="goalTitle">Target hafalan</h2><p id="goalSummary">Belum ada surah dipilih</p><div class="goal__track"><progress id="goalProgress" max="1" value="0" aria-label="Surah target selesai didengarkan"></progress><span id="goalCount">0 / 0</span></div></div>
+      <div class="goal__body"><h2 id="goalTitle">Target latihan</h2><p id="goalSummary"></p><div class="goal__track"><progress id="goalProgress" max="1" value="0" aria-label="Surah target selesai didengarkan"></progress><span id="goalCount">0 / 0</span></div></div>
     </section>
-    <div class="lede"><div><h2>Pilih surah</h2><p id="scopeSummary">38 surah · Al-Fatihah dan Juz 30</p></div></div>
-    <div class="browse-tools">
-    <label class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" id="surahSearch" placeholder="Cari surah…" aria-label="Cari surah dalam level aktif" autocomplete="off"></label>
-    <details class="levels-wrap" id="levelPanel">
-      <summary aria-label="Pilih level hafalan"><span class="level-label">Panjang surah</span><span id="levelCurrent">Semua</span><svg class="ico level-chevron" aria-hidden="true"><use href="#i-chev"></use></svg></summary>
-      <div class="levels" id="levels" role="group" aria-label="Pilih panjang surah"></div>
-    </details>
+    <button class="continue-practice hidden" id="btnContinue" type="button">
+      <span class="continue-icon"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg></span>
+      <span class="continue-copy"><b id="continueLabel">Lanjutkan latihan</b><span id="continueName"></span></span>
+      <svg class="ico continue-chevron" aria-hidden="true"><use href="#i-chev"></use></svg>
+    </button>
+    <div class="target-list-title hidden" id="targetListTitle"><h3>Surah latihan</h3><span id="targetListCount"></span></div>
+    <div class="browse-tools" id="browseTools">
+      <label class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" id="surahSearch" placeholder="Cari surah…" aria-label="Cari surah di koleksi" autocomplete="off"></label>
+      <details class="levels-wrap" id="levelPanel">
+        <summary aria-label="Filter koleksi surah"><svg class="ico filter-icon" aria-hidden="true"><path d="M4 7h16M7 12h10m-7 5h4" stroke-linecap="round" stroke-width="2"/></svg><span id="levelCurrent">Filter</span><svg class="ico level-chevron" aria-hidden="true"><use href="#i-chev"></use></svg></summary>
+        <div class="filter-content">
+          <p class="filter-label">Panjang surah</p>
+          <div class="levels" id="levels" role="group" aria-label="Panjang surah"></div>
+          <p class="filter-label">Ketersediaan audio</p>
+          <div class="home-filters" role="group" aria-label="Ketersediaan audio">
+            <button type="button" class="chip" data-filter="all" aria-pressed="true">Semua</button>
+            <button type="button" class="chip" data-filter="offline" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg> Tersimpan</button>
+          </div>
+        </div>
+      </details>
     </div>
-    <div class="home-filters" role="group" aria-label="Filter surah dalam level aktif">
-      <button type="button" class="chip" data-filter="all" aria-pressed="true">Semua</button>
-      <button type="button" class="chip" data-filter="unfinished" aria-pressed="false">Belum selesai</button>
-      <button type="button" class="chip" data-filter="offline" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg> Offline</button>
-    </div>
-
-
 
     <section class="install-banner hidden" id="installBanner" aria-label="Pasang HafizKu di layar utama">
       <span class="install-banner__icon" aria-hidden="true"><img src="./icons/icon-192-v5.png" alt=""></span>
@@ -157,7 +172,7 @@
     <div class="detail-heading"><button class="btn btn--icon" id="btnBack" type="button" aria-label="Kembali ke daftar surah"><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg></button><span>Hafalan surah</span><span class="detail-brand"><img class="detail-mark" src="./icons/icon-192-v5.png" alt=""><img class="detail-wordmark" src="./icons/reference/wordmark-transparent.png" alt="HafizKu"></span></div>
     <section class="hero" id="hero">
       <div class="hero__visual" aria-hidden="true">
-        <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp?v=20261130ui10" width="384" height="384" alt="">
+        <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp?v=20261130ui11" width="384" height="384" alt="">
       </div>
       <div class="hero__text">
         <span class="hero__number" id="heroNumber">Surah 114</span>
@@ -167,7 +182,7 @@
       </div>
       <div class="meter hidden hero__wide" id="saveMeter"><i id="saveBar"></i></div>
     </section>
-    <div class="bar">
+    <div class="bar" id="playerBar">
       <button class="btn btn--go btn--big" id="btnAll" type="button"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg><span id="btnAllText">Putar semua</span></button>
       <button class="btn" id="btnSave" type="button" title="Simpan untuk dipakai tanpa internet" aria-label="Simpan surah ini untuk dipakai tanpa internet"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg><span id="btnSaveText">Simpan offline</span></button>
     </div>
@@ -188,34 +203,6 @@
         <svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Hapus
       </button>
     </section>
-
-    <div class="rows">
-      <button class="row row--sum" id="btnTune" type="button" aria-expanded="false" aria-controls="tune">
-        <svg class="ico" aria-hidden="true"><use href="#i-repeat"></use></svg>
-        <span class="row__label">Cara belajar</span>
-        <span class="row__sum" id="tuneSum">Ulang 3× · jeda 1 dtk</span>
-        <svg class="ico row__chev" aria-hidden="true"><use href="#i-chev"></use></svg>
-      </button>
-
-      <div id="tune" class="hidden">
-        <div class="row">
-          <div class="row__top">
-            <svg class="ico" style="width:20px;height:20px" aria-hidden="true"><use href="#i-repeat"></use></svg>
-            <span class="row__label">Ulang tiap ayat</span>
-          </div>
-          <span class="row__hint">Diulang sampai hafal, baru lanjut ayat berikutnya</span>
-          <div class="seg" id="segRepeat" role="group" aria-label="Jumlah ulangan tiap ayat"></div>
-        </div>
-        <div class="row" style="margin-top:8px">
-          <div class="row__top">
-            <svg class="ico" style="width:20px;height:20px" aria-hidden="true"><use href="#i-clock"></use></svg>
-            <span class="row__label">Jeda untuk menirukan</span>
-          </div>
-          <span class="row__hint">Waktu diam untuk mengucap ulang</span>
-          <div class="seg" id="segGap" role="group" aria-label="Lama jeda"></div>
-        </div>
-      </div>
-    </div>
 
     <div class="ayat" id="ayat"></div>
   </main>
@@ -274,35 +261,20 @@
       <button class="btn" id="btnCloseSheet" type="button">Tutup</button>
     </div>
 
-    <div class="row parent-security">
-      <div class="row__top">
-        <svg class="ico" style="width:20px;height:20px" aria-hidden="true"><use href="#i-lock"></use></svg>
-        <span class="row__label">Proteksi PIN Orang Tua</span>
-        <span class="bar__spacer"></span>
-        <button class="switch" id="btnParentProtection" type="button" role="switch" aria-checked="true" aria-label="Proteksi PIN Orang Tua"><span></span></button>
+    <details class="parent-group" id="programSettings" open>
+      <summary><span class="parent-group-icon"><svg class="ico" aria-hidden="true"><use href="#i-book-open"></use></svg></span><span class="parent-group-label"><b>Program hafalan</b><small>Target surah dan Mode Fokus</small></span><svg class="ico group-chevron" aria-hidden="true"><use href="#i-chev"></use></svg></summary>
+      <div class="parent-group-body"><div class="program-status"><div><b id="focusModeStatus">Belajar bebas</b><small>Mode Fokus mengunci koleksi ke surah target.</small></div><button class="switch" id="btnUseFocus" type="button" role="switch" aria-label="Aktifkan Mode Fokus" aria-checked="false"><span></span></button></div>
+      <div class="row target-row">
+        <div class="row__top target-row__head"><span class="row__label">Pilih surah latihan</span><span class="target-count" id="focusCount">0 surah dipilih</span></div>
+        <span class="row__hint">Target tersedia di menu Hafalan, meskipun Mode Fokus belum aktif.</span>
+        <div class="focus-pick" id="focusPicker"></div>
+        <div class="target-actions"><button class="btn btn--soft" id="btnClearFocus" type="button">Kosongkan pilihan</button></div>
       </div>
-      <span class="row__hint">Aktif secara default. Saat aktif, PIN 4 digit diperlukan setiap kali Pengaturan Orang Tua dibuka.</span>
-      <div class="parent-security__actions">
-        <button class="btn btn--soft" id="btnChangeParentPin" type="button">
-          <svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> Ubah PIN
-        </button>
-      </div>
-    </div>
-
-    <div class="row parent-recovery" style="margin-top:10px">
-      <div class="row__top">
-        <svg class="ico" style="width:20px;height:20px" aria-hidden="true"><use href="#i-check"></use></svg>
-        <span class="row__label">Pemulihan PIN dengan perangkat</span>
-        <span class="parent-recovery__status" id="parentRecoveryStatus">Memeriksa…</span>
-      </div>
-      <span class="row__hint">Opsional tetapi disarankan: daftarkan Face ID, Touch ID, atau kunci perangkat sebagai lapisan tambahan saat reset PIN.</span>
-      <button class="btn btn--soft parent-recovery__button" id="btnSetupParentRecovery" type="button">
-        <svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg>
-        <span id="parentRecoveryButtonText">Aktifkan pemulihan perangkat</span>
-      </button>
-    </div>
-
-    <div class="row">
+      <p class="parent-tip">Aktifkan Mode Fokus setelah memilih target. Koleksi lengkap hanya dapat dibuka sementara dengan PIN.</p></div>
+    </details>
+    <details class="parent-group" id="practiceSettings">
+      <summary><span class="parent-group-icon"><svg class="ico" aria-hidden="true"><use href="#i-repeat"></use></svg></span><span class="parent-group-label"><b>Pengaturan latihan</b><small>Qari, pengulangan, jeda dan teks</small></span><svg class="ico group-chevron" aria-hidden="true"><use href="#i-chev"></use></svg></summary>
+      <div class="parent-group-body"><div class="row">
       <div class="row__top"><span class="row__label">Suara bacaan</span></div>
       <div class="pick" id="pickReciter" role="radiogroup" aria-label="Pilih qari"></div>
     </div>
@@ -322,22 +294,12 @@
       </div>
       <span class="row__hint">Sembunyikan teks Arab, latin, dan arti. Daftar ayat menjadi tombol angka saja.</span>
     </div>
-
-    <div class="row target-row" style="margin-top:10px">
-      <div class="row__top target-row__head">
-        <span class="row__label">Target Hafalan</span>
-        <span class="target-count" id="focusCount">0 surah dipilih</span>
-      </div>
-      <span class="row__hint">Pilih surah yang sedang dihafal, lalu aktifkan Fokus Hafalan agar hanya target yang tampil saat aplikasi dibuka. Jika PIN aktif, membuka surah lain memerlukan PIN Orang Tua.</span>
-      <div class="focus-mode-status"><span>Mode tampilan</span><strong id="focusModeStatus">Semua surah</strong></div>
-      <div class="focus-pick" id="focusPicker"></div>
-      <div class="target-actions">
-        <button class="btn btn--soft" id="btnClearFocus" type="button">Kosongkan</button>
-        <button class="btn" id="btnUseFocus" type="button">Aktifkan Fokus Hafalan</button>
-      </div>
-    </div>
-
-    <div class="row" style="margin-top:10px">
+      <div class="row"><div class="row__top"><span class="row__label">Ulang tiap ayat</span></div><div class="seg" id="segRepeat" role="group" aria-label="Jumlah ulangan tiap ayat"></div></div>
+      <div class="row"><div class="row__top"><span class="row__label">Jeda untuk menirukan</span></div><div class="seg" id="segGap" role="group" aria-label="Lama jeda"></div></div></div>
+    </details>
+    <details class="parent-group" id="offlineSettings">
+      <summary><span class="parent-group-icon"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg></span><span class="parent-group-label"><b>Penyimpanan offline</b><small>Audio tersimpan dan progres</small></span><svg class="ico group-chevron" aria-hidden="true"><use href="#i-chev"></use></svg></summary>
+      <div class="parent-group-body"><p class="parent-tip">Untuk menyimpan audio saat Mode Fokus aktif, buka Surah dengan PIN lalu pilih surah.</p><div class="row" style="margin-top:10px">
       <div class="row__top"><span class="row__label">Tersimpan di perangkat</span></div>
       <p class="row__hint" id="storageInfo" style="margin:0 0 10px">Menghitung…</p>
       <div class="seg">
@@ -348,7 +310,38 @@
           <svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Mulai bintang dari nol
         </button>
       </div>
+    </div></div>
+    </details>
+    <details class="parent-group" id="securitySettings">
+      <summary><span class="parent-group-icon"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg></span><span class="parent-group-label"><b>Keamanan</b><small>PIN dan pemulihan perangkat</small></span><svg class="ico group-chevron" aria-hidden="true"><use href="#i-chev"></use></svg></summary>
+      <div class="parent-group-body"><div class="row parent-security">
+      <div class="row__top">
+        <svg class="ico" style="width:20px;height:20px" aria-hidden="true"><use href="#i-lock"></use></svg>
+        <span class="row__label">Proteksi PIN Orang Tua</span>
+        <span class="bar__spacer"></span>
+        <button class="switch" id="btnParentProtection" type="button" role="switch" aria-checked="true" aria-label="Proteksi PIN Orang Tua"><span></span></button>
+      </div>
+      <span class="row__hint" id="pinPolicyHint">PIN melindungi pengaturan orang tua.</span>
+      <div class="parent-security__actions">
+        <button class="btn btn--soft" id="btnChangeParentPin" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> Ubah PIN
+        </button>
+      </div>
     </div>
+
+    <div class="row parent-recovery" style="margin-top:10px">
+      <div class="row__top">
+        <svg class="ico" style="width:20px;height:20px" aria-hidden="true"><use href="#i-check"></use></svg>
+        <span class="row__label">Pemulihan PIN dengan perangkat</span>
+        <span class="parent-recovery__status" id="parentRecoveryStatus">Memeriksa…</span>
+      </div>
+      <span class="row__hint">Opsional tetapi disarankan: daftarkan Face ID, Touch ID, atau kunci perangkat sebagai lapisan tambahan saat reset PIN.</span>
+      <button class="btn btn--soft parent-recovery__button" id="btnSetupParentRecovery" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg>
+        <span id="parentRecoveryButtonText">Aktifkan pemulihan perangkat</span>
+      </button>
+    </div></div>
+    </details>
   </div>
 </div>
 
@@ -381,10 +374,9 @@
 
 <!-- ====================== dock & toast ====================== -->
 <nav class="dock" aria-label="Navigasi utama">
-  <button class="nav-btn" data-nav="home" aria-current="page" type="button"><svg class="ico" aria-hidden="true"><use href="#i-home"></use></svg><span>Beranda</span></button>
-  <button class="nav-btn" data-nav="focus" type="button"><svg class="ico" aria-hidden="true"><use href="#i-book-open"></use></svg><span>Hafalan</span></button>
-  <button class="nav-btn" data-nav="offline" type="button"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg><span>Tersimpan</span></button>
-  <button class="nav-btn" id="btnSheet" type="button"><svg class="ico" aria-hidden="true"><use href="#i-gear"></use></svg><span>Pengaturan</span></button>
+  <button class="nav-btn" id="navSurah" data-nav="home" aria-current="page" type="button"><span class="nav-symbol"><svg class="ico" aria-hidden="true"><use href="#i-book-open"></use></svg><svg class="nav-lock hidden" id="navLibraryLock" aria-hidden="true"><use href="#i-lock"></use></svg></span><span>Surah</span></button>
+  <button class="nav-btn" data-nav="focus" type="button"><span class="nav-symbol"><svg class="ico" aria-hidden="true"><use href="#i-star"></use></svg></span><span>Hafalan</span></button>
+  <button class="nav-btn" id="btnSheet" type="button"><span class="nav-symbol"><svg class="ico" aria-hidden="true"><use href="#i-gear"></use></svg><svg class="nav-lock hidden" id="navParentLock" aria-hidden="true"><use href="#i-lock"></use></svg></span><span>Orang Tua</span></button>
 </nav>
 
 <div class="toast" id="toast" role="status" aria-live="polite">
@@ -392,7 +384,7 @@
   <span id="toastText"></span>
 </div>
 
-<script src="./data.js?v=20261130ui10"></script>
-<script src="./app.js?v=20261130ui10"></script>
+<script src="./data.js?v=20261130ui11"></script>
+<script src="./app.js?v=20261130ui11"></script>
 </body>
 </html>

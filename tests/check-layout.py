@@ -29,6 +29,9 @@ const FEATURES = {memorizationMarker:false};
 const icon = (id, cls='ico') => '<svg class="'+cls+'" aria-hidden="true"><use href="#'+id+'"></use></svg>';
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const surahSaved = s => s.id===114 || s.id===113;
+let libraryAccessGranted=false, sessionSuspended=false;
+const focusModeEnabled=()=>false, browseLevelRequiresPin=()=>false, canOpenSurah=s=>!!s, parentProtectionEnabled=()=>true;
+const nextPracticeTarget=hafal=>SURAHS.find(s=>state.focus.has(s.id)&&!hafal.has(s.id))||null;
 const stopAll=()=>{}, renderSegs=()=>{}, renderVerses=()=>{}, renderMarkerSummary=()=>{}, updateSaveBtn=()=>{}, renderAudioProgress=()=>{}, loadText=()=>{}, cancelTextLoad=()=>{}, cancelSave=()=>{}, setTextStatus=()=>{};
 """
 checks = r"""
@@ -106,7 +109,15 @@ window.runLayoutQA = function() {
   }
   backHome();
   state.level='focus';homeQuery='110';renderGrid();
-  assert(!$('grid').querySelector('[data-id]'),'search stays inside selected scope');
+  const targetCards=[...document.querySelectorAll('#grid .card')];
+  assert(targetCards.length===3 && targetCards.every(c=>state.focus.has(+c.dataset.id)),'focus ignores stale filters and only shows targets');
+  assert($('browseTools').classList.contains('hidden') && !$('goalPanel').classList.contains('hidden') && !$('btnContinue').classList.contains('hidden'),'distinct focus dashboard');
+  assert($('homeTitle').textContent==='Hafalanku','focus heading');
+  const nav=[...document.querySelectorAll('.dock .nav-btn')];
+  assert(nav.length===3 && nav.every(b=>rect(b).width>=44 && rect(b).height>=44),'three accessible navigation targets');
+  assert(nav.map(b=>b.textContent.trim()).join('|')==='Surah|Hafalan|Orang Tua','distinct navigation labels');
+  assert(document.querySelectorAll('.parent-group').length===4,'four settings groups');
+  assert(!$('viewSurah').querySelector('[data-repeat], [data-gap], #segRepeat, #segGap, #segSpeed'),'training controls moved out of child player');
   return 'PASS '+innerWidth+'px: 38 cards and 38 details';
 };
 """
