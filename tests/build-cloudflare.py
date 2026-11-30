@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory(prefix="hafizku-static-") as tmp:
 /manifest.webmanifest
   Cache-Control: no-cache
 """,encoding="utf-8")
-    (stage/"release.json").write_text(json.dumps({"release":"v13","surahs":38,"artwork":record["archive_sha256"]},indent=2)+"\n",encoding="utf-8")
+    (stage/"release.json").write_text(json.dumps({"release":"v14","surahs":38,"artwork":record["archive_sha256"]},indent=2)+"\n",encoding="utf-8")
     if OUT.exists(): shutil.rmtree(OUT)
     shutil.copytree(stage,OUT)
 print("Static release ready:", len(list(OUT.rglob("*"))), "entries")

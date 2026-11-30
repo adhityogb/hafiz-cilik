@@ -122,3 +122,7 @@ Unified stroke icons, equal navigation tiles, clear target icon versus reward st
 ## v13 – default latihan
 
 Pengguna baru: Syekh Al-Afasy (`ar.alafasy`), kecepatan 1×, teks ayat tampil, ulang tiap ayat 1×, jeda 1 detik. Preferensi valid yang telah tersimpan tetap dipakai; nilai tidak valid kembali ke default. Progres, PIN, target dan cache audio tidak dihapus. Pengujian regresi memeriksa lima default serta pelestarian preferensi lama.
+
+## v14 – child touch and focus switch
+
+The Mode Fokus switch remains tappable with no targets and explains the minimum-one-target prerequisite; the label also activates it. PIN and session-scoped unlocking are unchanged. Target rows retain their DOM and scroll position when selected; avoid redundant grid, filter and authenticator work. Disable ordinary text selection, drag/callout, pinch zoom and double-tap zoom where the browser permits, while keeping search and PIN inputs editable and native single-finger scroll. Sticky settings header, lighter shadows and no hover motion on touch devices. Tests cover empty targets, reactivation, real label activation and preservation of target DOM. iOS browser accessibility zoom and physical-device responsiveness still require device testing.

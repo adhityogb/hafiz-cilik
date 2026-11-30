@@ -127,6 +127,13 @@ function ok(code,label){assert.ok(run(code),label);console.log('PASS '+label);}
   ok("state.level==='all' && !libraryAccessGranted",'free mode library does not need a grant');
   await click('btnSheet');
   ok("parentSettingsAuthorized()",'parent controls accessible when PIN intentionally disabled in free mode');
+  run("state.focus.clear();store.set('focus',[]);renderFocusPicker()");
+  ok("!$('btnUseFocus').disabled && $('focusModeHint').textContent.includes('minimal 1')",'empty target has responsive switch and guidance');
+  await click('btnUseFocus',{},'sheet');
+  ok("!focusModeEnabled() && parentSettingsAuthorized() && $('targetRow').classList.contains('needs-target')",'empty target tap explains prerequisite without closing settings');
+  await click('target114',{focus:'114'},'sheet');
+  await click('target113',{focus:'113'},'sheet');
+  ok("state.focus.size===2 && !$('btnUseFocus').disabled && !$('targetRow').classList.contains('needs-target')",'target selection immediately enables ready state');
   await click('btnUseFocus',{},'sheet');
   ok("!focusModeEnabled() && parentGateState.pendingLevel==='enable-focus' && !$('parentGate').classList.contains('hidden')",'focus cannot activate without a PIN');
   await run("submitParentPin('1234')");
@@ -172,6 +179,15 @@ function ok(code,label){assert.ok(run(code),label);console.log('PASS '+label);}
   ok("state.repeat===5",'authorized parent can configure repetition');
   await click('btnUseFocus',{},'sheet');
   ok("!focusModeEnabled() && state.level==='all' && !parentSettingsAuthorized() && state.focus.size===2",'disabling focus restores library without deleting targets');
+  // A second activation with an existing authenticated PIN should work immediately.
+  await click('btnSheet');
+  await run("submitParentPin('1234')");
+  await click('btnUseFocus',{},'sheet');
+  ok("focusModeEnabled() && state.level==='focus' && !libraryAccessGranted",'focus can be re-enabled with existing PIN');
+  ok("(()=>{let n=0;const e={cancelable:true,touches:[{}],preventDefault(){n++}};preventMultiTouchZoom(e);return n===0})()",'single-finger touch remains native');
+  ok("(()=>{let n=0;const e={cancelable:true,touches:[{},{}],preventDefault(){n++}};preventMultiTouchZoom(e);return n===1})()",'pinch touch is blocked');
+  ok("(()=>{let n=0;preventContentSelection({target:{closest:()=>null},cancelable:true,preventDefault(){n++}});return n===1})()",'content selection is blocked');
+  ok("(()=>{let n=0;preventContentSelection({target:{closest:()=>({})},cancelable:true,preventDefault(){n++}});return n===0})()",'input editing is retained');
   run("stopAll();disposeAudio();cancelTextLoad();cancelSavedScan();clearTimeout(toast._t)");
   assert.ok(!worker.includes('client.navigate(')&&!worker.includes('self.skipWaiting('),'no forced worker navigation');
   console.log('PASS safe service-worker activation');

@@ -21,6 +21,7 @@ if not chrome:
 app = (ROOT / "app.js").read_text()
 index = (ROOT / "index.html").read_text()
 render = app[app.index("const SURAH_ART_THEMES"):app.index("function renderSegs")]
+picker = app[app.index("function renderFocusPicker("):app.index("function guideFocusSelection(")]
 setup = r"""
 const $ = id => document.getElementById(id);
 const state = {level:'all', focus:new Set([114,113,112]), verses:[]};
@@ -129,7 +130,26 @@ window.runLayoutQA = function() {
   const panel=$('sheet').querySelector('.sheet__panel');
   $('programSettings').open=true;
   const toggle=$('btnUseFocus');
+  const priorTargets=new Set(state.focus);
+  state.focus.clear();
+  renderFocusPicker();
+  assert(!toggle.disabled && $('focusModeHint').textContent.includes('minimal 1'),'empty target switch responds');
+  assert($('focusPicker').querySelectorAll('[data-focus]').length===38,'all target choices rendered');
+  const first=$('focusPicker').querySelector('[data-focus="1"]');
+  state.focus.add(1);
+  renderFocusPicker(1);
+  assert(first===$('focusPicker').querySelector('[data-focus="1"]') && first.getAttribute('aria-pressed')==='true','target tap keeps existing DOM node');
+  state.focus=priorTargets;
+  renderFocusPicker();
+  let labelClicks=0;
+  toggle.addEventListener('click',()=>labelClicks++,{once:true});
+  document.querySelector('label[for="btnUseFocus"]').click();
+  assert(labelClicks===1,'tap on focus label activates same switch');
   assert(rect(toggle).width>=44&&rect(toggle).height>=44,'focus switch touch target');
+  assert(getComputedStyle($('heroName')).userSelect==='none','ordinary text cannot be selected');
+  assert(getComputedStyle($('surahSearch')).userSelect==='text','search text remains editable');
+  assert(getComputedStyle($('sheet').querySelector('.sheet__head')).position==='sticky','parent header remains visible');
+  assert(getComputedStyle($('focusPicker')).overflowY==='auto','target list scrolls natively');
   toggle.setAttribute('aria-checked','false');
   const track=getComputedStyle(toggle,'::before');
   assert(track.backgroundColor==='rgb(202, 213, 218)','inactive toggle uses neutral track');
@@ -146,7 +166,7 @@ window.runLayoutQA = function() {
 # Use actual index and stylesheet cascade, but block external font requests for deterministic testing.
 # Local browser fallback fonts are intentionally tested, not remote network availability.
 frame = re.sub(r'<link[^>]+https://fonts\.[^>]+>', '', index)
-frame, replaced = re.subn(r'<script src="\./app\.js\?v=[^"]+"></script>', lambda _: '<script>'+setup+render+checks+'</script>', frame)
+frame, replaced = re.subn(r'<script src="\./app\.js\?v=[^"]+"></script>', lambda _: '<script>'+setup+render+picker+checks+'</script>', frame)
 assert replaced==1, 'app script anchor missing'
 
 runner = """<!doctype html><meta charset="utf-8"><body><pre id="result">PENDING</pre><script>

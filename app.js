@@ -16,7 +16,7 @@ const REPEATS = [1, 3, 5, 10];
 const GAPS = [0, 1, 2, 4];
 const SPEEDS = [0.75, 0.9, 1, 1.15];
 const $ = id => document.getElementById(id);
-const RELEASE = '20261130ui13';
+const RELEASE = '20261130ui14';
 const TEXT_TIMEOUT_MS = 10000;
 const AUDIO_STALL_MS = 12000;
 const AUDIO_DOWNLOAD_TIMEOUT_MS = 15000;
@@ -1057,7 +1057,7 @@ function surahSaved(s) {
 // No representations of Allah, angels, prophets, or complete humans/animals.
 const SURAH_ART_THEMES = Object.freeze({"1":"garden","78":"sky","79":"garden","80":"garden","81":"sun","82":"sky","83":"dawn","84":"sky","85":"dusk","86":"night","87":"garden","88":"sky","89":"dawn","90":"garden","91":"sun","92":"night","93":"sun","94":"garden","95":"garden","96":"sky","97":"night","98":"sky","99":"dusk","100":"dawn","101":"dawn","102":"sun","103":"garden","104":"garden","105":"dusk","106":"dawn","107":"garden","108":"sky","109":"sky","110":"garden","111":"sun","112":"dusk","113":"dawn","114":"night"});
 // One unique illustration for Al-Fatihah and every surah in Juz 30.
-function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui13'; }
+function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui14'; }
 function surahTheme(s) { return SURAH_ART_THEMES[s.id] || s.sky; }
 let homeFilter = 'all';
 let homeNav = 'home';
@@ -1403,10 +1403,14 @@ function renderAudioProgress() {
   const duration = active && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
   const seconds = duration ? Math.max(0, Math.min(duration, audio.currentTime || 0)) : 0;
   const format = value => { const t = Math.floor(value); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
-  bar.max = duration || 1; bar.value = seconds;
-  $('audioTime').textContent = format(seconds);
-  $('audioDuration').textContent = format(duration);
-  $('audioProgressLabel').textContent = active ? 'Ayat ' + (state.playing.idx + 1) + ' · Ulang ' + state.playing.rep + '/' + state.playing.target : 'Progres ayat';
+  const max = duration || 1;
+  if (bar.max !== max) bar.max = max;
+  if (bar.value !== seconds) bar.value = seconds;
+  const time = format(seconds), length = format(duration);
+  const label = active ? 'Ayat ' + (state.playing.idx + 1) + ' · Ulang ' + state.playing.rep + '/' + state.playing.target : 'Progres ayat';
+  if ($('audioTime').textContent !== time) $('audioTime').textContent = time;
+  if ($('audioDuration').textContent !== length) $('audioDuration').textContent = length;
+  if ($('audioProgressLabel').textContent !== label) $('audioProgressLabel').textContent = label;
 }
 function stopAll() {
   clearAudioWatchdog();
@@ -1745,27 +1749,44 @@ function renderReciters() {
     </button>`).join('');
 }
 
-function renderFocusPicker() {
+// Keep the same DOM nodes while selecting targets, so touch, focus and scroll survive.
+function renderFocusPicker(changedId = null) {
   const el = $('focusPicker');
   if (!el) return;
-  el.innerHTML = SURAHS.map(s => `
-    <button class="focus-opt" type="button" data-focus="${s.id}" aria-pressed="${state.focus.has(s.id)}">
-      <span>${s.id}</span><b>${esc(s.name)}</b>${state.focus.has(s.id) ? icon('i-check') : ''}
-    </button>`).join('');
-
-  const count = $('focusCount');
-  const clear = $('btnClearFocus');
-  const use = $('btnUseFocus');
-  const total = state.focus.size;
-  if (count) count.textContent = total + (total === 1 ? ' surah dipilih' : ' surah dipilih');
-  if (clear) clear.disabled = total === 0;
-  if (use) {
-    use.disabled = total === 0;
-    use.setAttribute('aria-checked', String(focusModeEnabled()));
-    use.setAttribute('aria-label', focusModeEnabled() ? 'Nonaktifkan Mode Fokus' : 'Aktifkan Mode Fokus');
+  const options = el.querySelectorAll('[data-focus]');
+  if (options.length !== SURAHS.length) {
+    el.innerHTML = SURAHS.map(s => `
+      <button class="focus-opt" type="button" data-focus="${s.id}" aria-pressed="${state.focus.has(s.id)}">
+        <span>${s.id}</span><b>${esc(s.name)}</b>${icon('i-check','ico focus-tick')}
+      </button>`).join('');
+  } else {
+    for (const option of options) {
+      const id = +option.dataset.focus;
+      if (changedId !== null && id !== changedId) continue;
+      const pressed = String(state.focus.has(id));
+      if (option.getAttribute('aria-pressed') !== pressed) option.setAttribute('aria-pressed', pressed);
+    }
   }
-  const modeStatus = $('focusModeStatus');
-  if (modeStatus) modeStatus.textContent = focusModeEnabled() ? 'Mode Fokus aktif' : 'Belajar bebas';
+  const total = state.focus.size;
+  const active = focusModeEnabled();
+  $('focusCount').textContent = total + ' surah dipilih';
+  $('btnClearFocus').disabled = total === 0;
+  const use = $('btnUseFocus');
+  // Do not silently disable the switch. A tap without a target explains the prerequisite.
+  use.disabled = false;
+  use.setAttribute('aria-checked', String(active));
+  use.setAttribute('aria-label', active ? 'Nonaktifkan Mode Fokus' : 'Aktifkan Mode Fokus');
+  $('focusModeStatus').textContent = active ? 'Mode Fokus aktif' : 'Belajar bebas';
+  $('focusModeHint').textContent = active
+    ? 'Hanya surah target yang bisa dibuka anak.'
+    : total ? 'Aktifkan untuk mengunci koleksi ke target.' : 'Pilih minimal 1 surah di bawah, lalu aktifkan.';
+  if (total) $('targetRow').classList.remove('needs-target');
+}
+function guideFocusSelection() {
+  $('targetRow').classList.add('needs-target');
+  $('focusModeHint').textContent = 'Pilih minimal 1 surah agar Mode Fokus bisa aktif.';
+  toast('Pilih minimal 1 surah latihan terlebih dahulu');
+  $('targetRow').scrollIntoView({block:'nearest',behavior:'auto'});
 }
 
 function openSheet() {
@@ -1783,12 +1804,16 @@ function openSheet() {
   renderSegs();
   storageInfo();
   $('sheet').classList.remove('hidden');
-  $('btnCloseSheet').focus();
+  const panel = $('sheet').querySelector('.sheet__panel');
+  if (panel) panel.scrollTop = 0;
+  $('focusPicker').scrollTop = 0;
+  $('targetRow').classList.remove('needs-target');
+  $('btnCloseSheet').focus({preventScroll:true});
 }
 function closeSheet(restoreFocus = true) {
   parentSettingsOpen = false;
   $('sheet').classList.add('hidden');
-  if (restoreFocus) $('btnSheet').focus();
+  if (restoreFocus) $('btnSheet').focus({preventScroll:true});
 }
 
 /* ---------- kejadian ---------- */
@@ -1888,7 +1913,8 @@ async function handleAppClick(e) {
     if (!SURAHS.some(s => s.id === id)) return;
     if (state.focus.has(id)) state.focus.delete(id); else state.focus.add(id);
     store.set('focus', Array.from(state.focus));
-    if (!state.focus.size && store.get('focusModeEnabled', false)) {
+    const wasModeEnabled = store.get('focusModeEnabled', false) === true;
+    if (!state.focus.size && wasModeEnabled) {
       store.set('focusModeEnabled', false);
       libraryAccessGranted = false;
       activateLevel('all');
@@ -1896,10 +1922,10 @@ async function handleAppClick(e) {
       backHome();
       activateLevel('focus');
     }
-    renderFocusPicker();
-    updateParentSecurityControls();
-    renderLevels();
-    renderGrid();
+    renderFocusPicker(id);
+    // No authenticator query or library filter rebuild on each target tap.
+    if (wasModeEnabled !== focusModeEnabled()) updateParentSecurityControls();
+    if (state.level === 'focus') renderGrid();
     return;
   }
 
@@ -1927,7 +1953,7 @@ async function handleAppClick(e) {
         renderVerses();
         if (keep !== null) paintPlaying(keep);
       }
-      toast(state.hideText ? 'Mode fokus aktif: hanya nomor ayat' : 'Teks ayat ditampilkan');
+      toast(state.hideText ? 'Teks ayat disembunyikan · hanya nomor ayat' : 'Teks ayat ditampilkan');
       break;
     case 'btnBack': backHome(); break;
     case 'btnAll': toggleAll(); break;
@@ -1975,7 +2001,7 @@ async function handleAppClick(e) {
       toast('Target Hafalan dikosongkan · semua surah ditampilkan');
       break;
     case 'btnUseFocus':
-      if (!state.focus.size) break;
+      if (!state.focus.size) { guideFocusSelection(); break; }
       if (focusModeEnabled()) {
         store.set('focusModeEnabled', false);
         libraryAccessGranted = false;
@@ -2104,9 +2130,28 @@ window.addEventListener('online', () => {
   if (savedNeedsRefresh && !sessionSuspended) refreshSaved();
 });
 
-/* ---------- zoom lock mobile ----------
-   Jangan gunakan preventDefault() pada touch/gesture global di iOS.
-   Meta viewport + touch-action CSS menjaga skala tanpa mematikan tap/click. */
+/* ---------- child-friendly touch ---------- */
+// Safari can ignore viewport zoom restrictions. Cancel pinch gestures only;
+// never cancel a normal single-finger tap, scroll, or pointer action.
+function isEditableTarget(target) {
+  return !!(target && typeof target.closest === 'function' &&
+    target.closest('input, textarea, [contenteditable="true"]'));
+}
+function preventContentSelection(event) {
+  if (!isEditableTarget(event.target) && event.cancelable) event.preventDefault();
+}
+function preventMultiTouchZoom(event) {
+  if (event.cancelable && event.touches && event.touches.length > 1) event.preventDefault();
+}
+function preventPinchGesture(event) {
+  if (event.cancelable) event.preventDefault();
+}
+document.addEventListener('selectstart', preventContentSelection);
+document.addEventListener('contextmenu', preventContentSelection);
+document.addEventListener('dragstart', preventContentSelection);
+document.addEventListener('touchstart', preventMultiTouchZoom, {passive:false});
+document.addEventListener('gesturestart', preventPinchGesture, {passive:false});
+document.addEventListener('gesturechange', preventPinchGesture, {passive:false});
 /* ---------- pasang di layar utama ---------- */
 let installTrigger = null;
 

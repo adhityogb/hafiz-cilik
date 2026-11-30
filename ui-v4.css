@@ -272,3 +272,33 @@ button:focus-visible,summary:focus-visible{outline:2px solid #0F766E;outline-off
 
 /* Keep navigation arrows in an explicit box regardless of inherited icon rules. */
 #btnContinue>svg.continue-chevron{width:16px;height:16px;min-width:16px;max-width:16px;min-height:16px;max-height:16px;box-sizing:border-box;padding:0;border:0;transform:none;flex:0 0 16px}
+
+/* v14 — stable child touch, no selection, natural scrolling, clearer focus switch. */
+html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:auto}
+body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body input,body textarea,body [contenteditable="true"],body [contenteditable="true"] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+body input,body textarea{font-size:16px}
+#parentPinInput{font-size:clamp(1.85rem,5vw,2rem)}
+button,summary,label[for],.card,.ayah,.ayah-number{touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent}
+img,svg{-webkit-user-drag:none}
+svg.nav-lock,svg.ico,button .ico,button img{pointer-events:none}
+#sheet .program-status{min-height:64px;gap:9px;padding:9px 10px}
+.focus-switch-label{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;justify-content:center;min-height:44px;cursor:pointer}
+.focus-switch-label b{font-size:.88rem;line-height:1.3}
+.focus-switch-label small{font-size:.74rem;line-height:1.4}
+#sheet #btnUseFocus.switch{width:60px;min-width:60px;flex-basis:60px}
+#sheet #btnUseFocus.switch::before{left:4px;pointer-events:none}
+#sheet #btnUseFocus.switch>span{left:7px;pointer-events:none}
+#targetRow.needs-target{outline:2px solid #0F766E;outline-offset:-2px}
+#focusPicker{max-height:264px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#focusPicker .focus-opt{box-shadow:none;transition:none}
+#focusPicker .focus-opt .focus-tick{visibility:hidden}
+#focusPicker .focus-opt[aria-pressed="true"] .focus-tick{visibility:visible}
+#sheet .sheet__panel,#installSheet .sheet__panel{max-height:88vh;max-height:min(88dvh,calc(100dvh - env(safe-area-inset-top) - 12px));overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;animation:none;padding-top:0}
+#sheet .sheet__head,#installSheet .sheet__head{position:sticky;top:0;z-index:3;background:#F5F8FA;padding-top:12px;padding-bottom:9px;margin-bottom:8px;border-bottom:1px solid #E4EBEF}
+@supports selector(:has(*)){html:has(.sheet:not(.hidden)),body:has(.sheet:not(.hidden)){overflow:hidden;overscroll-behavior:none}}
+.bar,.dock,.parent-gate{-webkit-backdrop-filter:none;backdrop-filter:none}
+.card,.ayah,.ayah-number,.btn,.chip,.pick__opt{transition:background-color .10s,border-color .10s;box-shadow:0 1px 3px rgba(11,45,75,.05)}
+.card__sym,.hero__sym{filter:none}
+@media(hover:none){.card:hover,.btn:hover,.ayah:hover,.ayah-number:hover{transform:none}.card:active,.btn:active,.ayah:active,.ayah-number:active,.chip:active{transform:none;box-shadow:none}.card:active{filter:brightness(.98)}}
+@media(prefers-reduced-motion:reduce){.card,.ayah,.ayah-number,.btn,.chip,.pick__opt{transition:none}}

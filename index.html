@@ -16,14 +16,14 @@
     window.dispatchEvent(new Event('installready'));
   });
 </script>
-<link rel="manifest" href="./manifest.webmanifest?v=20261130ui13">
+<link rel="manifest" href="./manifest.webmanifest?v=20261130ui14">
 <link rel="icon" href="./icons/favicon-48-v5.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-v5.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Amiri+Quran&display=swap" media="print" onload="this.media='all'">
 
-<link rel="stylesheet" href="./app.css?v=20261130ui13">
-<link rel="stylesheet" href="./ui-v4.css?v=20261130ui13">
+<link rel="stylesheet" href="./app.css?v=20261130ui14">
+<link rel="stylesheet" href="./ui-v4.css?v=20261130ui14">
 </head>
 <body>
 
@@ -176,7 +176,7 @@
     <div class="detail-heading"><button class="btn btn--icon" id="btnBack" type="button" aria-label="Kembali ke daftar surah"><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg></button><span>Hafalan surah</span><span class="detail-brand"><img class="detail-mark" src="./icons/icon-192-v5.png" alt=""><img class="detail-wordmark" src="./icons/reference/wordmark-transparent.png" alt="HafizKu"></span></div>
     <section class="hero" id="hero">
       <div class="hero__visual" aria-hidden="true">
-        <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp?v=20261130ui13" width="384" height="384" alt="">
+        <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp?v=20261130ui14" width="384" height="384" alt="">
       </div>
       <div class="hero__text">
         <span class="hero__number" id="heroNumber">Surah 114</span>
@@ -267,8 +267,8 @@
 
     <details class="parent-group" id="programSettings" open>
       <summary><span class="parent-group-icon"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg></span><span class="parent-group-label"><b>Program hafalan</b><small>Target surah dan Mode Fokus</small></span><svg class="ico group-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg></summary>
-      <div class="parent-group-body"><div class="program-status"><div><b id="focusModeStatus">Belajar bebas</b><small>Mode Fokus mengunci koleksi ke surah target.</small></div><button class="switch" id="btnUseFocus" type="button" role="switch" aria-label="Aktifkan Mode Fokus" aria-checked="false"><span></span></button></div>
-      <div class="row target-row">
+      <div class="parent-group-body"><div class="program-status"><label for="btnUseFocus" class="focus-switch-label"><b id="focusModeStatus">Belajar bebas</b><small id="focusModeHint" aria-live="polite">Pilih minimal 1 surah di bawah, lalu aktifkan.</small></label><button class="switch" id="btnUseFocus" type="button" role="switch" aria-label="Aktifkan Mode Fokus" aria-describedby="focusModeHint" aria-checked="false"><span aria-hidden="true"></span></button></div>
+      <div class="row target-row" id="targetRow">
         <div class="row__top target-row__head"><span class="row__label">Pilih surah latihan</span><span class="target-count" id="focusCount">0 surah dipilih</span></div>
         <span class="row__hint">Target tersedia di menu Hafalan, meskipun Mode Fokus belum aktif.</span>
         <div class="focus-pick" id="focusPicker"></div>
@@ -388,7 +388,7 @@
   <span id="toastText"></span>
 </div>
 
-<script src="./data.js?v=20261130ui13"></script>
-<script src="./app.js?v=20261130ui13"></script>
+<script src="./data.js?v=20261130ui14"></script>
+<script src="./app.js?v=20261130ui14"></script>
 </body>
 </html>
