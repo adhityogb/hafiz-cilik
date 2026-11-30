@@ -66,7 +66,10 @@ jobs:
           assert "hit.type === 'opaque' || hit.status !== 200" in sw
           assert 'status:206' in sw and "Accept-Ranges" in sw and "Content-Range" in sw
           assert "hafiz-audio-v1" in app and "hafiz-audio-v1" in sw  # migration only
-          assert "await migrateLegacyAudioCaches();" in app
+          assert "migrateLegacyAudioCaches().then(" in app
+          assert "client.navigate(" not in sw and "self.skipWaiting(" not in sw
+          assert "index < 6 ? 'eager' : 'lazy'" in app
+          assert "AUDIO_STALL_MS = 12000" in app and "TEXT_TIMEOUT_MS = 10000" in app
 
           # data.js id/start/n are protected and must remain byte-for-byte equivalent numerically.
           rows = re.findall(r'id:\s*(\d+).*?start:\s*(\d+),\s*n:\s*(\d+)', data)
@@ -158,6 +161,9 @@ jobs:
             console.log('Range cache tests OK');
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
+
+      - name: Test stability regressions
+        run: node tests/check-stability.cjs
 
       - name: Test responsive surah layout in Chromium
         run: python3 tests/check-layout.py

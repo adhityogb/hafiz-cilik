@@ -16,14 +16,14 @@
     window.dispatchEvent(new Event('installready'));
   });
 </script>
-<link rel="manifest" href="./manifest.webmanifest?v=20261129ui9">
+<link rel="manifest" href="./manifest.webmanifest?v=20261130ui10">
 <link rel="icon" href="./icons/favicon-48-v5.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-v5.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Amiri+Quran&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Amiri+Quran&display=swap" media="print" onload="this.media='all'">
 
-<link rel="stylesheet" href="./app.css?v=20261129ui9">
-<link rel="stylesheet" href="./ui-v4.css?v=20261129ui9">
+<link rel="stylesheet" href="./app.css?v=20261130ui10">
+<link rel="stylesheet" href="./ui-v4.css?v=20261130ui10">
 </head>
 <body>
 
@@ -157,7 +157,7 @@
     <div class="detail-heading"><button class="btn btn--icon" id="btnBack" type="button" aria-label="Kembali ke daftar surah"><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg></button><span>Hafalan surah</span><span class="detail-brand"><img class="detail-mark" src="./icons/icon-192-v5.png" alt=""><img class="detail-wordmark" src="./icons/reference/wordmark-transparent.png" alt="HafizKu"></span></div>
     <section class="hero" id="hero">
       <div class="hero__visual" aria-hidden="true">
-        <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp?v=20261129ui9" width="384" height="384" alt="">
+        <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp?v=20261130ui10" width="384" height="384" alt="">
       </div>
       <div class="hero__text">
         <span class="hero__number" id="heroNumber">Surah 114</span>
@@ -173,6 +173,10 @@
     </div>
     <div class="player-progress"><span class="player-progress__label" id="audioProgressLabel">Progres ayat</span><span id="audioTime">0:00</span><progress id="audioProgress" max="1" value="0" aria-label="Progres audio ayat aktif"></progress><span id="audioDuration">0:00</span></div>
     <div class="player-info" id="playerInfo"></div>
+    <div class="text-network hidden" id="textNetwork" role="status">
+      <span id="textNetworkMessage"></span>
+      <button class="btn btn--soft hidden" id="btnRetryText" type="button">Muat ulang teks</button>
+    </div>
 
 
     <section class="marker-panel" id="markerPanel" aria-label="Penanda hafalan">
@@ -388,7 +392,7 @@
   <span id="toastText"></span>
 </div>
 
-<script src="./data.js?v=20261129ui9"></script>
-<script src="./app.js?v=20261129ui9"></script>
+<script src="./data.js?v=20261130ui10"></script>
+<script src="./app.js?v=20261130ui10"></script>
 </body>
 </html>

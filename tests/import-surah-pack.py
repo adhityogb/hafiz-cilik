@@ -18,7 +18,7 @@ PACK_SHA256 = "2fd645cacb80337d178e7937537d72631627683411fbf172007318ed67c42b6c"
 PREFIX = "icons/surah-unique/"
 EXPECTED = {PREFIX + f"{i:03d}.webp" for i in range(78, 115)}
 OLD = "20261129ui7"
-NEW = "20261129ui9"
+NEW = "20261130ui10"
 
 def require(ok, message):
     if not ok:
@@ -59,9 +59,9 @@ def install(root):
     for name in ("index.html","app.js","sw.js"):
         p = root / name
         source = p.read_text(encoding="utf-8")
-        require(NEW in source, f"Expected current v9 source: {name}")
+        require(NEW in source, f"Expected current v10 source: {name}")
         if name == "sw.js":
-            require("-fatihah-focus-v9-20261129" in source, "Unknown shell cache")
+            require("-stability-v10-20261130" in source, "Unknown shell cache")
         changes[p] = source
     for name,data in assets.items():
         p = root / name
@@ -76,7 +76,7 @@ def install(root):
     (root / PREFIX / "pack-manifest.json").write_text(
         json.dumps(record,indent=2)+"\n",encoding="utf-8")
     require((root / PREFIX / "001.svg").is_file(), "Missing Al-Fatihah illustration")
-    print("Approved artwork installed: 37/37 exact WebP files, plus Al-Fatihah SVG. Cache v9 ready.")
+    print("Approved artwork installed: 37/37 exact WebP files, plus Al-Fatihah SVG. Cache v10 ready.")
     return record
 
 if __name__ == "__main__":

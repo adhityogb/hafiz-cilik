@@ -146,3 +146,11 @@
 
 /* Clear status for the optional parent-controlled focus mode. */
 .focus-mode-status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0 10px;padding:9px 11px;background:#E6F7F4;border:1px solid #C9E8E1;border-radius:11px;color:#36536C;font-size:.79rem;font-weight:700}.focus-mode-status strong{color:#0F766E;font-weight:900}.target-actions{flex-wrap:wrap}.target-actions>.btn{white-space:normal;min-height:44px}
+
+/* v10: reduce expensive compositor layers while keeping the same appearance. */
+.bar,.dock,.parent-gate{-webkit-backdrop-filter:none;backdrop-filter:none}
+.bar{background:#F7F9FC}.dock{background:#fff}
+.card__sym,.hero__sym{filter:none}
+.sky__star{animation:none}
+.text-network{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;padding:10px 12px;background:#EDF6F4;border:1px solid #D6E9E4;border-radius:13px;color:var(--ink-soft);font-size:.77rem;line-height:1.4;font-weight:700}
+.text-network .btn{min-height:44px;font-size:.77rem;padding:7px 11px;box-shadow:none;color:var(--brand)}

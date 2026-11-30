@@ -29,16 +29,21 @@ const FEATURES = {memorizationMarker:false};
 const icon = (id, cls='ico') => '<svg class="'+cls+'" aria-hidden="true"><use href="#'+id+'"></use></svg>';
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const surahSaved = s => s.id===114 || s.id===113;
-const stopAll=()=>{}, renderSegs=()=>{}, renderVerses=()=>{}, renderMarkerSummary=()=>{}, updateSaveBtn=()=>{}, renderAudioProgress=()=>{}, loadText=()=>{};
+const stopAll=()=>{}, renderSegs=()=>{}, renderVerses=()=>{}, renderMarkerSummary=()=>{}, updateSaveBtn=()=>{}, renderAudioProgress=()=>{}, loadText=()=>{}, cancelTextLoad=()=>{}, cancelSave=()=>{}, setTextStatus=()=>{};
 """
 checks = r"""
 renderGrid();
+// Production uses lazy images; eagerly decode in this all-cards geometry fixture.
+const initialImages = [...document.querySelectorAll('#grid .card__sym')];
+const lazyCount = initialImages.filter(img => img.loading === 'lazy').length;
+initialImages.forEach(img => { img.loading = 'eager'; });
 window.runLayoutQA = function() {
   const rect = e => e.getBoundingClientRect();
   const assert = (ok,msg) => {if(!ok) throw new Error(innerWidth+'px: '+msg);};
   const close = (a,b) => Math.abs(a-b)<1.5;
   const cards = [...document.querySelectorAll('#grid .card')];
   assert(cards.length===38,'38 cards');
+  assert(lazyCount===32,'32 offscreen-friendly lazy images');
   assert(+cards[0].dataset.id===1,'Al-Fatihah first');
   const artPaths=new Set(), artBounds=new Map();
   const expectedHeight=rect(cards[0]).height;

@@ -16,6 +16,38 @@ const REPEATS = [1, 3, 5, 10];
 const GAPS = [0, 1, 2, 4];
 const SPEEDS = [0.75, 0.9, 1, 1.15];
 const $ = id => document.getElementById(id);
+const RELEASE = '20261130ui10';
+const TEXT_TIMEOUT_MS = 10000;
+const AUDIO_STALL_MS = 12000;
+const AUDIO_DOWNLOAD_TIMEOUT_MS = 15000;
+const CACHE_TIMEOUT_MS = 8000;
+
+// A bounded operation also settles when its parent cancels. Abort fetch/body reads;
+// Cache Storage cannot be aborted, so callers check identity before changing UI.
+function withDeadline(task, ms, parentSignal) {
+  const controller = new AbortController();
+  let timer, rejectDeadline;
+  const deadline = new Promise((_, reject) => { rejectDeadline = reject; });
+  function cancel(name, message) {
+    const error = new Error(message); error.name = name;
+    rejectDeadline(error);
+    controller.abort();
+  }
+  const onAbort = () => cancel('AbortError', 'Operasi dibatalkan');
+  if (parentSignal) {
+    if (parentSignal.aborted) onAbort();
+    else parentSignal.addEventListener('abort', onAbort, { once:true });
+  }
+  timer = setTimeout(() => cancel('TimeoutError', 'Waktu tunggu habis'), ms);
+  const work = Promise.resolve().then(() => {
+    if (controller.signal.aborted) throw new Error('Operasi dibatalkan');
+    return task(controller.signal);
+  });
+  return Promise.race([work, deadline]).finally(() => {
+    clearTimeout(timer);
+    if (parentSignal) parentSignal.removeEventListener('abort', onAbort);
+  });
+}
 
 const FEATURES = {
   memorizationMarker: false
@@ -59,6 +91,8 @@ const state = {
 let audio = null;
 let playbackGeneration = 0;
 let activeAudioUrl = '';
+let audioWatchdog = null;
+let audioAttempt = null;
 
 function everyAyahFolder(reciter) {
   const folders = AUDIO_CONFIG.everyayah.folders;
@@ -91,8 +125,8 @@ function makeAudio() {
   audio.preload = 'auto';
   audio.addEventListener('ended', onEnded);
   ['timeupdate', 'loadedmetadata', 'durationchange'].forEach(type => audio.addEventListener(type, renderAudioProgress));
-  audio.addEventListener('error', onAudioError);
-  audio.addEventListener('stalled', () => audioDiagnostics('stalled'));
+  audio.addEventListener('error', onMediaError);
+  audio.addEventListener('stalled', onMediaStalled);
   return audio;
 }
 
@@ -110,14 +144,54 @@ function audioDiagnostics(reason, error) {
   });
 }
 
+function clearAudioWatchdog() {
+  clearTimeout(audioWatchdog);
+  audioWatchdog = null;
+  audioAttempt = null;
+}
+
+function armAudioWatchdog(element, generation, idx) {
+  clearAudioWatchdog();
+  const attempt = { element, generation, idx, position: Number(element.currentTime) || 0,
+                    lastAdvance: Date.now() };
+  audioAttempt = attempt;
+  const tick = () => {
+    if (audioAttempt !== attempt || generation !== playbackGeneration ||
+        audio !== element || !state.playing || state.playing.idx !== idx) return;
+    if (document.visibilityState === 'hidden') { clearAudioWatchdog(); return; }
+    const position = Number(element.currentTime) || 0;
+    if (position > attempt.position + .02) {
+      attempt.position = position;
+      attempt.lastAdvance = Date.now();
+    }
+    if (Date.now() - attempt.lastAdvance >= AUDIO_STALL_MS) {
+      onAudioError(new Error('Audio tidak maju'), generation);
+      return;
+    }
+    audioWatchdog = setTimeout(tick, 1000);
+  };
+  audioWatchdog = setTimeout(tick, 1000);
+}
+
+function onMediaError(event) {
+  if (event.currentTarget !== audio || !audio || !audio.error || !audioAttempt) return;
+  onAudioError(audio.error, audioAttempt.generation);
+}
+function onMediaStalled(event) {
+  if (event.currentTarget === audio && audioAttempt) audioDiagnostics('stalled');
+}
+
 function disposeAudio() {
+  clearAudioWatchdog();
   if (!audio) return;
-  try { audio.pause(); } catch (error) {}
-  audio.removeEventListener('ended', onEnded);
-  ['timeupdate', 'loadedmetadata', 'durationchange'].forEach(type => audio.removeEventListener(type, renderAudioProgress));
-  audio.removeEventListener('error', onAudioError);
+  const element = audio;
   audio = null;
   activeAudioUrl = '';
+  element.removeEventListener('ended', onEnded);
+  ['timeupdate', 'loadedmetadata', 'durationchange'].forEach(type => element.removeEventListener(type, renderAudioProgress));
+  element.removeEventListener('error', onMediaError);
+  element.removeEventListener('stalled', onMediaStalled);
+  try { element.pause(); } catch (error) {}
 }
 
 /* ---------- utilitas ---------- */
@@ -171,7 +245,9 @@ const parentGateState = {
   pendingLevel: null,
   resetHoldStartedAt: 0,
   resetHoldFrame: 0,
-  resetHoldDone: false
+  resetHoldDone: false,
+  gateGeneration: 0,
+  nativeVerification: null
 };
 
 function parentProtectionEnabled() {
@@ -282,7 +358,7 @@ async function registerParentRecoveryCredential() {
 
 async function verifyParentRecoveryCredential() {
   const credentialId = store.get('parentRecoveryCredentialId', '');
-  if (!credentialId || !(await parentPlatformAuthenticatorAvailable())) return false;
+  if (!credentialId || !(await withDeadline(() => parentPlatformAuthenticatorAvailable(), 4000))) return false;
 
   const assertion = await navigator.credentials.get({
     publicKey: {
@@ -305,7 +381,7 @@ async function refreshParentRecoveryControls() {
   const buttonText = $('parentRecoveryButtonText');
   if (!status || !button || !buttonText) return;
 
-  const supported = await parentPlatformAuthenticatorAvailable();
+  const supported = await withDeadline(() => parentPlatformAuthenticatorAvailable(), 4000).catch(() => false);
   const enrolled = hasParentRecoveryCredential();
 
   status.classList.remove('is-on', 'is-off');
@@ -335,7 +411,7 @@ async function prepareParentResetAvailability() {
   const help = $('parentResetHelp');
   if (!button || !label || !help) return;
 
-  const supported = await parentPlatformAuthenticatorAvailable();
+  const supported = await withDeadline(() => parentPlatformAuthenticatorAvailable(), 4000).catch(() => false);
   const enrolled = hasParentRecoveryCredential();
   const enhanced = supported && enrolled;
 
@@ -345,8 +421,10 @@ async function prepareParentResetAvailability() {
 
   if (enhanced) {
     help.textContent = 'Tetap tekan sampai animasi penuh. Setelah itu Face ID / Touch ID / kunci perangkat akan diminta.';
+  } else if (enrolled) {
+    help.textContent = 'Verifikasi perangkat sementara belum tersedia. Coba lagi; PIN tidak direset tanpa verifikasi.';
   } else {
-    help.textContent = 'Tetap tekan sampai animasi penuh. Karena pemulihan perangkat belum tersedia/aktif, PIN akan direset setelah hold 10 detik.';
+    help.textContent = 'Tetap tekan sampai animasi penuh. Karena pemulihan perangkat belum aktif, PIN akan direset setelah hold 10 detik.';
   }
 }
 
@@ -381,9 +459,10 @@ async function hashParentPin(pin, salt) {
   return 'fallback:' + (hash >>> 0).toString(16);
 }
 
-async function saveParentPin(pin) {
+async function saveParentPin(pin, stillCurrent = () => true) {
   const salt = makeParentSalt();
-  const hash = await hashParentPin(pin, salt);
+  const hash = await withDeadline(() => hashParentPin(pin, salt), 5000);
+  if (!stillCurrent()) return false;
   store.set('parentPinSalt', salt);
   store.set('parentPinHash', hash);
   store.set('parentGateEnabled', true);
@@ -391,13 +470,14 @@ async function saveParentPin(pin) {
   store.set('parentPinLockedUntil', 0);
   parentGateState.attempts = 0;
   parentGateState.lockedUntil = 0;
+  return true;
 }
 
 async function verifyParentPin(pin) {
   const salt = store.get('parentPinSalt', '');
   const expected = store.get('parentPinHash', '');
   if (!salt || !expected) return false;
-  return (await hashParentPin(pin, salt)) === expected;
+  return (await withDeadline(() => hashParentPin(pin, salt), 5000)) === expected;
 }
 
 function clearParentGateLockTimer() {
@@ -483,6 +563,8 @@ function performForgottenPinReset() {
 }
 
 async function completeForgottenPinResetHold() {
+  const generation = parentGateState.gateGeneration;
+  const isCurrent = () => generation === parentGateState.gateGeneration && !$('parentGate').classList.contains('hidden');
   const button = $('btnHoldResetPin');
   const label = $('holdResetText');
   const help = $('parentResetHelp');
@@ -495,24 +577,35 @@ async function completeForgottenPinResetHold() {
     button.disabled = true;
   }
 
-  const supported = await parentPlatformAuthenticatorAvailable();
   const enrolled = hasParentRecoveryCredential();
+  const supported = await withDeadline(() => parentPlatformAuthenticatorAvailable(), 4000).catch(() => null);
+  if (!isCurrent()) return;
+  if (enrolled && supported !== true) {
+    parentGateState.resetHoldDone = false;
+    if (button) { button.disabled = false; button.style.setProperty('--hold-progress', '0%'); }
+    if (label) label.textContent = 'Tahan 10 detik untuk coba lagi';
+    if (help) help.textContent = 'Verifikasi perangkat belum tersedia. PIN belum diubah.';
+    return;
+  }
 
   if (!supported || !enrolled) {
     if (label) label.textContent = 'Reset PIN…';
     if (help) help.textContent = 'Hold 10 detik selesai. PIN lama sedang direset.';
-    setTimeout(performForgottenPinReset, 250);
+    setTimeout(() => { if (isCurrent()) performForgottenPinReset(); }, 250);
     return;
   }
 
   if (label) label.textContent = 'Verifikasi perangkat…';
   if (help) help.textContent = 'Gunakan Face ID / Touch ID / kunci perangkat untuk mengonfirmasi bahwa Anda orang tua.';
 
+  parentGateState.nativeVerification = generation;
   try {
     const ok = await verifyParentRecoveryCredential();
+    if (!isCurrent()) return;
     if (!ok) throw new Error('recovery-verification-failed');
     performForgottenPinReset();
   } catch (error) {
+    if (!isCurrent()) return;
     parentGateState.resetHoldDone = false;
     if (button) {
       button.disabled = false;
@@ -520,6 +613,8 @@ async function completeForgottenPinResetHold() {
     }
     if (label) label.textContent = 'Tahan 10 detik untuk coba lagi';
     if (help) help.textContent = parentRecoveryFriendlyName(error) + ' PIN belum diubah.';
+  } finally {
+    if (parentGateState.nativeVerification === generation) parentGateState.nativeVerification = null;
   }
 }
 
@@ -602,6 +697,7 @@ function updateParentGateCopy() {
 }
 
 function openParentGate(mode) {
+  parentGateState.gateGeneration++;
   clearParentGateLockTimer();
   parentGateState.mode = mode || 'unlock';
   parentGateState.firstPin = '';
@@ -629,7 +725,10 @@ function openParentGate(mode) {
 }
 
 function closeParentGate(restoreFocus = true) {
+  parentGateState.gateGeneration++;
+  parentGateState.nativeVerification = null;
   clearParentGateLockTimer();
+  parentGateState.resetHoldDone = false;
   cancelParentResetHold();
   parentGateState.firstPin = '';
   parentGateState.pendingLevel = null;
@@ -718,6 +817,8 @@ function beginChangeParentPin() {
 }
 
 async function submitParentPin(pin) {
+  const generation = parentGateState.gateGeneration;
+  const isCurrent = () => generation === parentGateState.gateGeneration && !$('parentGate').classList.contains('hidden');
   if (parentGateState.lockedUntil > Date.now()) {
     applyParentGateLock();
     return;
@@ -748,7 +849,7 @@ async function submitParentPin(pin) {
       resetParentPinInput();
       return;
     }
-    await saveParentPin(pin);
+    if (!(await saveParentPin(pin, isCurrent)) || !isCurrent()) return;
     const changed = mode === 'change-confirm';
     const pendingLevel = parentGateState.pendingLevel;
     parentGateState.pendingLevel = null;
@@ -764,6 +865,7 @@ async function submitParentPin(pin) {
   }
 
   const ok = await verifyParentPin(pin);
+  if (!isCurrent()) return;
   if (!ok) {
     registerWrongParentPin();
     return;
@@ -890,11 +992,17 @@ function surahSaved(s) {
 // No representations of Allah, angels, prophets, or complete humans/animals.
 const SURAH_ART_THEMES = Object.freeze({"1":"garden","78":"sky","79":"garden","80":"garden","81":"sun","82":"sky","83":"dawn","84":"sky","85":"dusk","86":"night","87":"garden","88":"sky","89":"dawn","90":"garden","91":"sun","92":"night","93":"sun","94":"garden","95":"garden","96":"sky","97":"night","98":"sky","99":"dusk","100":"dawn","101":"dawn","102":"sun","103":"garden","104":"garden","105":"dusk","106":"dawn","107":"garden","108":"sky","109":"sky","110":"garden","111":"sun","112":"dusk","113":"dawn","114":"night"});
 // One unique illustration for Al-Fatihah and every surah in Juz 30.
-function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261129ui9'; }
+function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui10'; }
 function surahTheme(s) { return SURAH_ART_THEMES[s.id] || s.sky; }
 let homeFilter = 'all';
 let homeNav = 'home';
 let homeQuery = '';
+let lastGridMarkup = null;
+function setGridMarkup(markup) {
+  if (markup === lastGridMarkup) return;
+  $('grid').innerHTML = markup;
+  lastGridMarkup = markup;
+}
 function resetHomeFilters(nav = 'home') {
   homeFilter = 'all'; homeNav = nav; homeQuery = '';
   const search = $('surahSearch'); if (search) search.value = '';
@@ -930,15 +1038,15 @@ function renderGrid() {
   renderHomeChrome(hafal, scoped.length, list.length);
 
   if (!scoped.length && state.level === 'focus') {
-    $('grid').innerHTML = `<div class="empty-focus empty-target"><img class="empty-icon" src="./icons/reference/book.webp" width="128" height="128" alt=""><b>Yuk, pilih surah pertama!</b><span>Minta orang tua memilih target hafalanmu.</span><button type="button" class="btn btn--go" data-empty-settings="true">Pilih target</button></div>`;
+    setGridMarkup(`<div class="empty-focus empty-target"><img class="empty-icon" src="./icons/reference/book.webp" width="128" height="128" alt=""><b>Yuk, pilih surah pertama!</b><span>Minta orang tua memilih target hafalanmu.</span><button type="button" class="btn btn--go" data-empty-settings="true">Pilih target</button></div>`);
     return;
   }
 
   if (!list.length) {
-    $('grid').innerHTML = '<div class="empty-focus"><b>Belum ada surah yang cocok</b><span>Coba kata kunci atau filter lain dalam level aktif.</span></div>';
+    setGridMarkup('<div class="empty-focus"><b>Belum ada surah yang cocok</b><span>Coba kata kunci atau filter lain dalam level aktif.</span></div>');
     return;
   }
-  $('grid').innerHTML = list.map(s => `
+  setGridMarkup(list.map((s, index) => `
     <button class="card card--${surahTheme(s)}" type="button" data-id="${s.id}">
       <span class="card__head">
         <span class="card__labels">
@@ -950,7 +1058,7 @@ function renderGrid() {
           </span>
         </span>
         <span class="card__art">
-          <img class="card__sym" src="${surahArt(s)}" alt="" width="384" height="384" decoding="async">
+          <img class="card__sym" src="${surahArt(s)}" alt="" width="384" height="384" loading="${index < 6 ? 'eager' : 'lazy'}" decoding="async">
         </span>
       </span>
       <span class="card__copy">
@@ -959,12 +1067,15 @@ function renderGrid() {
         <span class="card__meaning">${esc(s.meaning)}</span>
       </span>
       <span class="card__meta"><span>${s.n} ayat</span>${icon('i-chev','ico card__chev')}</span>
-    </button>`).join('');
+    </button>`).join(''));
 }
 
 /* ---------- layar 2: pemutar ---------- */
 function openSurah(s) {
+  cancelTextLoad();
+  cancelSave();
   stopAll();
+  setTextStatus('');
   state.surah = s;
   state.verses = Array.from({ length: s.n }, (_, i) => ({ no: i + 1, global: s.start + i }));
 
@@ -995,7 +1106,12 @@ function openSurah(s) {
 }
 
 function backHome() {
+  cancelTextLoad();
+  cancelSave();
   stopAll();
+  state.surah = null;
+  state.verses = [];
+  setTextStatus('');
   $('viewSurah').classList.add('hidden');
   document.body.classList.remove('is-surah');
   $('viewHome').classList.remove('hidden');
@@ -1081,47 +1197,68 @@ function verseArabic(surahId, index, text) {
   return index === 0 && surahId !== 1 && surahId !== 9 ? stripBasmalahArabic(source) : source;
 }
 
-async function loadText(s) {
+let textJob = null;
+function cancelTextLoad() {
+  if (textJob) textJob.controller.abort();
+  textJob = null;
+}
+function setTextStatus(message, retry = false) {
+  $('textNetwork').classList.toggle('hidden', !message);
+  $('textNetworkMessage').textContent = message;
+  $('btnRetryText').classList.toggle('hidden', !retry);
+}
+function textIsComplete(rows, surah) {
+  return Array.isArray(rows) && rows.length === surah.n &&
+    rows.every(row => row && typeof row.ar === 'string' && row.ar.trim());
+}
+async function loadText(s, force = false) {
+  if (!state.surah || state.surah.id !== s.id) return;
+  if (textJob && textJob.id === s.id) return;
+  cancelTextLoad();
   const cached = store.get('text:' + s.id, null);
-  if (cached && cached.length === s.n && (s.id !== 1 || cached[0]?.ar)) {
-    const cleaned = cached.map((row, i) => ({ ...row, ar: verseArabic(s.id, i, row && row.ar) }));
-    const before = cached[0] && cached[0].ar ? cached[0].ar : '';
-    const after = cleaned[0] && cleaned[0].ar ? cleaned[0].ar : '';
-    if (before !== after) store.set('text:' + s.id, cleaned);
-    applyText(cleaned);
-    return;
+  if (!force && textIsComplete(cached, s)) {
+    const cleaned = cached.map((row, i) => ({ ...row, ar: verseArabic(s.id, i, row.ar) }));
+    if (textIsComplete(cleaned, s)) {
+      if (cached[0].ar !== cleaned[0].ar) store.set('text:' + s.id, cleaned);
+      applyText(cleaned);
+      setTextStatus('');
+      return;
+    }
   }
-  setStatusAll('Mengambil teks ayat…');
+  const job = { id:s.id, controller:new AbortController() };
+  textJob = job;
+  setTextStatus('Mengambil teks ayat…');
+  const current = () => textJob === job && state.surah && state.surah.id === s.id;
   try {
-    const res = await fetch(`https://api.alquran.cloud/v1/surah/${s.id}/editions/${EDITIONS}`);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const json = await res.json();
-    const eds = json.data;
+    const json = await withDeadline(async signal => {
+      const res = await fetch(`https://api.alquran.cloud/v1/surah/${s.id}/editions/${EDITIONS}`, {signal, cache: force ? 'reload' : 'default'});
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }, TEXT_TIMEOUT_MS, job.controller.signal);
+    if (!current()) return;
     const byId = {};
-    eds.forEach(e => { byId[e.edition.identifier] = e.ayahs; });
+    json.data.forEach(e => { byId[e.edition.identifier] = e.ayahs; });
     const ar = byId['quran-uthmani'] || [];
     const tl = byId['en.transliteration'] || [];
     const id = byId['id.indonesian'] || [];
-
-    // Pemeriksaan integritas saja. Audio memakai surah:ayat, dan data lokal
-    // tidak pernah diubah berdasarkan respons API.
-    if (ar[0] && ar[0].number !== s.start) {
-      console.warn('Integritas data: nomor global API berbeda dari data lokal.', { api: ar[0].number, lokal: s.start, surah: s.id });
+    if (ar.length !== s.n || ar.some((row, i) => row.number !== s.start + i)) {
+      throw new Error('Integritas nomor ayat tidak sesuai');
     }
-
-    // Size rows by the requested surah, not whichever surah is now open.
-    const rows = Array.from({length: s.n}, (_, i) => ({
-      ar: ar[i] ? verseArabic(s.id, i, ar[i].text) : '',
+    const rows = Array.from({length:s.n}, (_, i) => ({
+      ar: verseArabic(s.id, i, ar[i].text),
       latin: tl[i] ? tl[i].text : '',
       id: id[i] ? id[i].text : ''
     }));
+    if (!textIsComplete(rows, s)) throw new Error('Teks ayat belum lengkap');
     store.set('text:' + s.id, rows);
-    if (state.surah && state.surah.id === s.id) applyText(rows);
-  } catch (e) {
-    if (state.surah && state.surah.id === s.id) {
-      setStatusAll(navigator.onLine ? 'Teks belum bisa diambil — suaranya tetap bisa diputar'
-                                    : 'Sedang tanpa internet — teks menyusul nanti');
+    if (current()) { applyText(rows); setTextStatus(''); }
+  } catch (error) {
+    if (current() && !job.controller.signal.aborted) {
+      setTextStatus(navigator.onLine ? 'Teks belum termuat. Audio tetap bisa diputar.'
+                                    : 'Tanpa internet. Teks yang belum tersimpan dapat dimuat nanti.', true);
     }
+  } finally {
+    if (textJob === job) textJob = null;
   }
 }
 
@@ -1186,6 +1323,7 @@ function renderAudioProgress() {
   $('audioProgressLabel').textContent = active ? 'Ayat ' + (state.playing.idx + 1) + ' · Ulang ' + state.playing.rep + '/' + state.playing.target : 'Progres ayat';
 }
 function stopAll() {
+  clearAudioWatchdog();
   clearTimeout(state.timer);
   state.timer = null;
   playbackGeneration++;
@@ -1201,7 +1339,9 @@ function stopAll() {
 function playAyah(idx, chain) {
   if (state.playing && state.playing.idx === idx && !chain) { stopAll(); return; }
   const wasChain = chain === undefined ? (state.playing ? state.playing.chain : false) : chain;
+  clearAudioWatchdog();
   clearTimeout(state.timer);
+  state.timer = null;
   if (state.playing) clearPaint(state.playing.idx);
 
   state.playing = { idx, rep: 1, target: state.repeat, chain: !!wasChain, sourceIndex: 0 };
@@ -1211,46 +1351,60 @@ function playAyah(idx, chain) {
 }
 
 function start(idx, sourceIndex = 0) {
-  const a = makeAudio();
   const cur = state.playing;
   if (!cur || cur.idx !== idx || !state.surah || !state.verses[idx]) return;
+  const a = makeAudio();
   const sources = audioCandidates(state.surah.id, state.verses[idx].no);
   const safeIndex = Math.min(sourceIndex, sources.length - 1);
   const source = sources[safeIndex];
   cur.sourceIndex = safeIndex;
   activeAudioUrl = source;
   const generation = ++playbackGeneration;
-  if (a.src !== source) a.src = source;
-  else { try { a.currentTime = 0; } catch (error) {} }
-  a.playbackRate = state.speed;
-  renderAudioProgress();
-  const promise = a.play();
-  if (promise && promise.catch) promise.catch(error => {
-    if (generation !== playbackGeneration || !state.playing || state.playing.idx !== idx) return;
-    audioDiagnostics('play() ditolak', error);
-    if (error && error.name === 'NotAllowedError') {
-      clearPaint(idx);
-      state.playing = null;
-      updateAllBtn(false);
-      renderAudioProgress();
-      const status = statusOf(idx);
-      if (status) status.textContent = 'Ketuk ayat sekali lagi untuk memulai suara';
-    } else if (error && error.name !== 'AbortError') {
-      onAudioError(error);
-    }
-  });
+  try {
+    if (a.src !== source) a.src = source;
+    else { try { a.currentTime = 0; } catch (error) {} }
+    a.playbackRate = state.speed;
+    armAudioWatchdog(a, generation, idx);
+    renderAudioProgress();
+    // play() remains in the tap call stack; do not await cache or network first.
+    const promise = a.play();
+    if (promise && promise.catch) promise.catch(error => handlePlayFailure(error, generation, idx));
+  } catch (error) { handlePlayFailure(error, generation, idx); }
 }
 
-function onEnded() {
+function handlePlayFailure(error, generation, idx) {
+  if (generation !== playbackGeneration || !state.playing || state.playing.idx !== idx) return;
+  audioDiagnostics('play() ditolak', error);
+  if (error && error.name === 'NotAllowedError') {
+    stopAll();
+    const status = statusOf(idx);
+    if (status) status.textContent = 'Ketuk ayat sekali lagi untuk memulai suara';
+  } else if (!error || error.name !== 'AbortError') {
+    onAudioError(error, generation);
+  }
+  // A current AbortError can be a transient iOS interruption. The watchdog
+  // will recover it; intentionally cancelled attempts have another generation.
+}
+
+function scheduleAudio(cur, action, delay) {
+  state.timer = setTimeout(() => {
+    state.timer = null;
+    if (state.playing === cur) action();
+  }, delay);
+}
+
+function onEnded(event) {
+  if (event && (event.currentTarget !== audio || !audio || !audio.ended)) return;
   const cur = state.playing;
-  if (!cur) return;
+  if (!cur || state.timer !== null || !audioAttempt) return;
+  clearAudioWatchdog();
   const gapMs = state.gap * 1000;
 
   if (cur.rep < cur.target) {
     cur.rep++;
     paintRepeat(cur.idx);
     renderAudioProgress();
-    state.timer = setTimeout(() => { if (state.playing === cur) start(cur.idx, cur.sourceIndex); }, gapMs);
+    scheduleAudio(cur, () => start(cur.idx, cur.sourceIndex), gapMs);
     return;
   }
 
@@ -1259,7 +1413,7 @@ function onEnded() {
   if (cur.chain && cur.idx + 1 < state.verses.length) {
     const next = cur.idx + 1;
     clearPaint(cur.idx);
-    state.timer = setTimeout(() => { if (state.playing === cur) playAyah(next, true); }, gapMs);
+    scheduleAudio(cur, () => playAyah(next, true), gapMs);
     return;
   }
 
@@ -1272,9 +1426,10 @@ function onEnded() {
   }
 }
 
-function onAudioError(error) {
+function onAudioError(error, generation = playbackGeneration) {
   const cur = state.playing;
-  if (!cur || !state.surah || !state.verses[cur.idx]) return;
+  if (generation !== playbackGeneration || !cur || !state.surah || !state.verses[cur.idx] || state.timer !== null) return;
+  clearAudioWatchdog();
   audioDiagnostics('media gagal', error);
   const idx = cur.idx;
   const sources = audioCandidates(state.surah.id, state.verses[idx].no);
@@ -1286,6 +1441,7 @@ function onAudioError(error) {
     return;
   }
   stopAll();
+  disposeAudio();
   const status = statusOf(idx);
   if (status) status.textContent = navigator.onLine ? 'Suara belum bisa diputar — coba lagi atau pilih qari lain' : 'Audio ayat ini belum tersimpan. Sambungkan internet lalu simpan surah.';
 }
@@ -1316,79 +1472,164 @@ function isCacheableAudioResponse(response) {
 
 async function migrateLegacyAudioCaches() {
   if (!('caches' in window)) return;
-  await Promise.all(LEGACY_AUDIO_CACHES.map(name => caches.delete(name).catch(() => false)));
+  try {
+    await withDeadline(() => Promise.all(LEGACY_AUDIO_CACHES.map(name => caches.delete(name).catch(() => false))), CACHE_TIMEOUT_MS);
+  } catch (error) { console.warn('Migrasi cache ditunda.', error); }
 }
 
+let scanJob = null;
+let saveJob = null;
+let savedNeedsRefresh = true;
+function cancelSavedScan() {
+  if (scanJob) scanJob.controller.abort();
+  scanJob = null;
+}
 async function scanSaved() {
-  state.saved = new Set();
-  if (!('caches' in window)) return;
-  try {
-    const cache = await caches.open(AUDIO_CACHE);
-    const cachedUrls = new Set();
-    for (const request of await cache.keys()) {
-      const response = await cache.match(request);
-      if (isCacheableAudioResponse(response)) cachedUrls.add(request.url);
-      else await cache.delete(request);
+  if (!('caches' in window) || saveJob) return false;
+  if (scanJob && scanJob.reciter === state.reciter) return scanJob.promise;
+  cancelSavedScan();
+  const job = { reciter:state.reciter, controller:new AbortController(), promise:null };
+  scanJob = job;
+  job.promise = (async () => {
+    try {
+      const next = await withDeadline(async signal => {
+        const cache = await caches.open(AUDIO_CACHE);
+        const requests = await cache.keys();
+        const urls = new Set();
+        // Small parallel batches avoid one Cache Storage request per frame
+        // and avoid allocating hundreds of audio bodies at once.
+        for (let i = 0; i < requests.length; i += 12) {
+          if (signal.aborted) throw new Error('Scan dibatalkan');
+          await Promise.all(requests.slice(i, i+12).map(async request => {
+            const response = await cache.match(request);
+            if (isCacheableAudioResponse(response)) urls.add(request.url);
+          }));
+        }
+        const result = new Set();
+        SURAHS.forEach(surah => {
+          for (let ayah = 1; ayah <= surah.n; ayah++) {
+            if (audioCandidates(surah.id, ayah, job.reciter).some(url => urls.has(url))) result.add(surah.start + ayah - 1);
+          }
+        });
+        return result;
+      }, 12000, job.controller.signal);
+      if (scanJob !== job || state.reciter !== job.reciter) return false;
+      const changed = next.size !== state.saved.size || [...next].some(id => !state.saved.has(id));
+      state.saved = next;
+      savedNeedsRefresh = false;
+      return changed;
+    } catch (error) {
+      if (!job.controller.signal.aborted) console.warn('Tidak bisa membaca cache audio.', error);
+      return false;
+    } finally {
+      if (scanJob === job) scanJob = null;
     }
-    SURAHS.forEach(surah => {
-      for (let ayah = 1; ayah <= surah.n; ayah++) {
-        const available = audioCandidates(surah.id, ayah).some(url => cachedUrls.has(url));
-        if (available) state.saved.add(surah.start + ayah - 1);
-      }
-    });
-  } catch (error) { console.warn('Tidak bisa membaca cache audio.', error); }
+  })();
+  return job.promise;
 }
-
-async function fetchCacheableAudio(url) {
-  try {
-    const response = await fetch(url, { mode: 'cors', cache: 'no-store', redirect: 'follow' });
-    return isCacheableAudioResponse(response) ? response : null;
-  } catch (error) { return null; }
-}
-
-async function saveSurah() {
-  const s = state.surah;
-  if (!('caches' in window)) { toast('Perangkat ini belum mendukung penyimpanan offline'); return; }
-  const btn = $('btnSave');
-  btn.disabled = true;
-  $('saveMeter').classList.remove('hidden');
-  const cache = await caches.open(AUDIO_CACHE);
-  let done = 0, failed = 0, fallbackUsed = 0;
-  for (const v of state.verses) {
-    const candidates = audioCandidates(s.id, v.no);
-    let stored = false;
-    for (let sourceIndex = 0; sourceIndex < candidates.length; sourceIndex++) {
-      const url = candidates[sourceIndex];
-      try {
-        const existing = await cache.match(url);
-        if (isCacheableAudioResponse(existing)) { stored = true; if (sourceIndex > 0) fallbackUsed++; break; }
-        if (existing) await cache.delete(url);
-        const response = await fetchCacheableAudio(url);
-        if (response) { await cache.put(url, response.clone()); stored = true; if (sourceIndex > 0) fallbackUsed++; break; }
-      } catch (error) {}
-    }
-    if (stored) state.saved.add(v.global); else failed++;
-    done++;
-    $('saveBar').style.width = Math.round(done / state.verses.length * 100) + '%';
-  }
-  btn.disabled = false;
-  setTimeout(() => { $('saveMeter').classList.add('hidden'); $('saveBar').style.width = '0'; }, 700);
+async function refreshSaved() {
+  const changed = await scanSaved();
+  if (changed) renderGrid();
   updateSaveBtn();
-  if (failed) toast(`${state.verses.length - failed} dari ${state.verses.length} ayat tersimpan`);
-  else if (fallbackUsed) toast(`Surah ${s.name} siap offline · ${fallbackUsed} ayat memakai sumber cadangan`);
-  else toast(`Surah ${s.name} siap dipakai tanpa internet`);
   storageInfo();
 }
 
-function updateSaveBtn() {
+async function fetchCacheableAudio(url, cache, parentSignal) {
+  return withDeadline(async signal => {
+    const response = await fetch(url, { mode:'cors', cache:'no-store', redirect:'follow', signal });
+    if (!isCacheableAudioResponse(response) || signal.aborted) return false;
+    // Keep the timeout active through the complete body download and cache write.
+    await cache.put(url, response);
+    return !signal.aborted;
+  }, AUDIO_DOWNLOAD_TIMEOUT_MS, parentSignal);
+}
+
+function resetSaveMeter() {
+  $('saveMeter').classList.add('hidden');
+  $('saveBar').style.width = '0';
+}
+
+function cancelSave(notify = false) {
+  if (!saveJob) return;
+  const job = saveJob;
+  saveJob = null;
+  job.controller.abort();
+  savedNeedsRefresh = true;
+  resetSaveMeter();
+  updateSaveBtn();
+  if (notify) {
+    toast('Penyimpanan dibatalkan. Audio yang sudah tersimpan tetap ada.');
+    refreshSaved();
+  }
+}
+
+async function saveSurah() {
+  if (saveJob) { cancelSave(true); return; }
   const s = state.surah;
-  if (!s) return;
-  const ok = surahSaved(s);
+  if (!s || sessionSuspended) return;
+  if (!('caches' in window)) { toast('Perangkat ini belum mendukung penyimpanan offline'); return; }
+  cancelSavedScan();
+  const job = { surah:s, reciter:state.reciter, verses:state.verses.slice(),
+                controller:new AbortController() };
+  saveJob = job;
+  savedNeedsRefresh = true;
+  const current = () => saveJob === job && !job.controller.signal.aborted;
+  $('saveMeter').classList.remove('hidden');
+  $('saveBar').style.width = '0%';
+  updateSaveBtn();
+  let done = 0, failed = 0, fallbackUsed = 0;
+  try {
+    const cache = await withDeadline(() => caches.open(AUDIO_CACHE), CACHE_TIMEOUT_MS, job.controller.signal);
+    for (const v of job.verses) {
+      if (!current()) return;
+      const candidates = audioCandidates(s.id, v.no, job.reciter);
+      let stored = false;
+      for (let sourceIndex = 0; sourceIndex < candidates.length && current(); sourceIndex++) {
+        const url = candidates[sourceIndex];
+        try {
+          const existing = await withDeadline(() => cache.match(url), CACHE_TIMEOUT_MS, job.controller.signal);
+          if (!current()) return;
+          if (isCacheableAudioResponse(existing)) stored = true;
+          else if (navigator.onLine) stored = await fetchCacheableAudio(url, cache, job.controller.signal);
+          if (stored) { if (sourceIndex > 0) fallbackUsed++; break; }
+        } catch (error) { if (!current()) return; }
+      }
+      if (!current()) return;
+      if (stored) state.saved.add(v.global); else failed++;
+      done++;
+      $('saveBar').style.width = Math.round(done / job.verses.length * 100) + '%';
+      // Avoid trying every remaining network source when connectivity was lost.
+      if (failed && !navigator.onLine) break;
+    }
+    if (!current()) return;
+    const count = done - failed;
+    if (count < job.verses.length) toast(count + ' dari ' + job.verses.length + ' ayat tersedia. Ketuk simpan untuk mencoba lagi.');
+    else if (fallbackUsed) toast(`Surah ${s.name} siap offline · ${fallbackUsed} ayat memakai sumber cadangan`);
+    else toast(`Surah ${s.name} siap dipakai tanpa internet`);
+  } catch (error) {
+    if (current()) toast('Penyimpanan belum berhasil. Silakan coba lagi.');
+  } finally {
+    if (saveJob === job) {
+      saveJob = null;
+      resetSaveMeter();
+      updateSaveBtn();
+      renderGrid();
+      refreshSaved();
+    }
+  }
+}
+
+function updateSaveBtn() {
   const btn = $('btnSave');
-  btn.querySelector('use').setAttribute('href', ok ? '#i-saved' : '#i-download');
-  btn.title = ok ? 'Sudah tersimpan di perangkat' : 'Simpan untuk dipakai tanpa internet';
+  if (!btn) return;
+  const busy = !!saveJob;
+  const s = state.surah;
+  const ok = !!s && surahSaved(s);
+  btn.disabled = false;
+  btn.querySelector('use').setAttribute('href', busy ? '#i-stop' : ok ? '#i-saved' : '#i-download');
+  btn.title = busy ? 'Batalkan penyimpanan audio' : ok ? 'Sudah tersimpan di perangkat' : 'Simpan untuk dipakai tanpa internet';
   btn.setAttribute('aria-label', btn.title);
-  $('btnSaveText').textContent = ok ? 'Tersimpan' : 'Simpan offline';
+  $('btnSaveText').textContent = busy ? 'Batalkan' : ok ? 'Tersimpan' : 'Simpan offline';
 }
 
 async function storageInfo() {
@@ -1397,7 +1638,7 @@ async function storageInfo() {
   let txt = state.saved.size + ' ayat audio tersimpan';
   try {
     if (navigator.storage && navigator.storage.estimate) {
-      const { usage } = await navigator.storage.estimate();
+      const { usage } = await withDeadline(() => navigator.storage.estimate(), 3000);
       txt += ' · ' + (usage / 1048576).toFixed(1) + ' MB terpakai';
     }
   } catch (e) {}
@@ -1554,10 +1795,14 @@ document.addEventListener('click', async e => {
 
   if (t.dataset.reciter) {
     if (t.dataset.reciter !== state.reciter) {
+      cancelSave();
+      cancelSavedScan();
       stopAll();
       state.reciter = t.dataset.reciter; store.set('reciter', state.reciter);
-      await scanSaved(); renderReciters(); renderSegs(); updateSaveBtn(); storageInfo();
-      if (!state.surah) renderGrid();
+      state.saved = new Set();
+      savedNeedsRefresh = true;
+      renderReciters(); renderSegs(); updateSaveBtn(); renderGrid();
+      refreshSaved();
       toast('Suara qari diganti');
     }
     return;
@@ -1567,7 +1812,11 @@ document.addEventListener('click', async e => {
     case 'btnHideText':
       state.hideText = !state.hideText; store.set('hideText', state.hideText);
       t.setAttribute('aria-checked', String(state.hideText));
-      if (state.surah) renderVerses();
+      if (state.surah) {
+        const keep = state.playing ? state.playing.idx : null;
+        renderVerses();
+        if (keep !== null) paintPlaying(keep);
+      }
       toast(state.hideText ? 'Mode fokus aktif: hanya nomor ayat' : 'Teks ayat ditampilkan');
       break;
     case 'btnTune': {
@@ -1579,6 +1828,7 @@ document.addEventListener('click', async e => {
     case 'btnBack': backHome(); break;
     case 'btnAll': toggleAll(); break;
     case 'btnSave': saveSurah(); break;
+    case 'btnRetryText': if (state.surah) loadText(state.surah, true); break;
     case 'btnSheet': requestParentSettings(); break;
     case 'btnCloseSheet': closeSheet(); break;
     case 'btnParentProtection': {
@@ -1634,9 +1884,15 @@ document.addEventListener('click', async e => {
       }
       break;
     case 'btnClearAudio':
-      if ('caches' in window) await caches.delete(AUDIO_CACHE);
-      await scanSaved(); updateSaveBtn(); storageInfo(); renderGrid();
-      toast('Audio tersimpan sudah dihapus');
+      cancelSave();
+      cancelSavedScan();
+      try {
+        if ('caches' in window) await withDeadline(() => caches.delete(AUDIO_CACHE), CACHE_TIMEOUT_MS);
+        state.saved = new Set();
+        savedNeedsRefresh = true;
+        updateSaveBtn(); renderGrid(); refreshSaved();
+        toast('Audio tersimpan sudah dihapus');
+      } catch (error) { toast('Penyimpanan belum bisa dibersihkan. Coba lagi.'); }
       break;
     case 'btnResetStars':
       state.stars = 0; store.set('stars', 0); store.del('hafal');
@@ -1671,10 +1927,13 @@ $('parentPinForm').addEventListener('submit', async e => {
   const submit = $('btnParentPinSubmit');
   if (!input || submit.disabled) return;
   submit.disabled = true;
+  const generation = parentGateState.gateGeneration;
   try {
     await submitParentPin(input.value);
+  } catch (error) {
+    if (generation === parentGateState.gateGeneration) setParentGateError('PIN belum bisa diperiksa. Coba lagi.');
   } finally {
-    if (!parentGateState.lockedUntil && !$('parentGate').classList.contains('hidden')) submit.disabled = false;
+    if (generation === parentGateState.gateGeneration && !parentGateState.lockedUntil && !$('parentGate').classList.contains('hidden')) submit.disabled = false;
   }
 });
 document.addEventListener('keydown', e => {
@@ -1686,23 +1945,49 @@ document.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('offline', () => toast('Tanpa internet — surah yang sudah disimpan tetap bisa diputar'));
+let sessionSuspended = false;
 function suspendAudioSession() {
+  if (sessionSuspended) return;
+  sessionSuspended = true;
+  cancelTextLoad();
+  cancelSave();
+  cancelSavedScan();
   if (state.playing) stopAll();
   disposeAudio();
+  if (!$('sheet').classList.contains('hidden')) closeSheet(false);
+  if (!$('parentGate').classList.contains('hidden') && parentGateState.nativeVerification === null) closeParentGate(false);
+  if (!$('installSheet').classList.contains('hidden')) $('installSheet').classList.add('hidden');
+  if (focusModeEnabled() && parentProtectionEnabled()) {
+    if (!$('viewSurah').classList.contains('hidden') && state.surah && !state.focus.has(state.surah.id)) backHome();
+    if (state.level !== 'focus') activateLevel('focus');
+  }
+}
+function resumeAudioSession() {
+  if (document.visibilityState === 'hidden' || !sessionSuspended) return;
+  sessionSuspended = false;
+  // Never autoplay after iOS suspension: restore controls, then wait for a tap.
+  stopAll();
+  disposeAudio();
+  resetSaveMeter();
+  updateSaveBtn();
+  if (state.surah && !$('viewSurah').classList.contains('hidden')) {
+    if (!textIsComplete(state.verses, state.surah)) loadText(state.surah);
+    else setTextStatus('');
+  }
+  if (savedNeedsRefresh) refreshSaved();
+  refreshInstallOffer();
 }
 window.addEventListener('pagehide', suspendAudioSession);
+window.addEventListener('pageshow', resumeAudioSession);
+window.addEventListener('focus', resumeAudioSession);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') {
-    suspendAudioSession();
-    if (!$('sheet').classList.contains('hidden')) closeSheet(false);
-    if (!$('parentGate').classList.contains('hidden')) closeParentGate(false);
-    if (focusModeEnabled() && parentProtectionEnabled()) {
-      if (!$('viewSurah').classList.contains('hidden') && state.surah && !state.focus.has(state.surah.id)) backHome();
-      activateLevel('focus');
-    }
-  }
+  if (document.visibilityState === 'hidden') suspendAudioSession();
+  else resumeAudioSession();
 });
-
+window.addEventListener('online', () => {
+  if (state.surah && !sessionSuspended && !textJob && !textIsComplete(state.verses, state.surah)) loadText(state.surah);
+  if (savedNeedsRefresh && !sessionSuspended) refreshSaved();
+});
 
 /* ---------- zoom lock mobile ----------
    Jangan gunakan preventDefault() pada touch/gesture global di iOS.
@@ -1799,21 +2084,22 @@ $('installSheet').addEventListener('click', event => {
 });
 
 /* ---------- mulai ---------- */
-(async function init() {
+(function init() {
   state.level = defaultBrowseLevel();
   store.set('level', state.level);
   resetHomeFilters(state.level === 'focus' ? 'focus' : 'home');
   renderSky();
   renderLevels();
   renderGrid();
-  await migrateLegacyAudioCaches();
-  renderGrid();
-  await scanSaved();
-  renderGrid();
   refreshInstallOffer();
+  // First paint and input handling never wait for Cache Storage or networking.
+  migrateLegacyAudioCaches().then(() => { if (!sessionSuspended) refreshSaved(); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-      .then(registration => registration.update())
-      .catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache:'none' })
+      .then(registration => {
+        // Let a replacement worker wait until existing clients close normally.
+        // No navigation or reload is triggered during a hafalan session.
+        registration.update().catch(() => {});
+      }).catch(() => {});
   }
 })();

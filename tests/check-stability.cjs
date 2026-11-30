@@ -1,0 +1,114 @@
+'use strict';
+// Exercises production function bodies in a deterministic, mocked browser.
+// Chromium layout tests separately exercise the actual document and CSS.
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const source = fs.readFileSync('app.js','utf8');
+const data = fs.readFileSync('data.js','utf8');
+const worker = fs.readFileSync('sw.js','utf8').replace("importScripts('./data.js');",'');
+const nodes = new Map();
+function node(id) {
+  if (!nodes.has(id)) {
+    const cls = new Set(['sheet','parentGate','installSheet','viewSurah','textNetwork','btnRetryText','saveMeter'].includes(id)?['hidden']:[]);
+    const attributes = {};
+    nodes.set(id, {
+      id, textContent:'', innerHTML:'', value:'', disabled:false, style:{width:'',setProperty(){}},
+      dataset:{}, className:'', title:'',
+      classList:{contains:k=>cls.has(k), add:(...k)=>k.forEach(x=>cls.add(x)), remove:(...k)=>k.forEach(x=>cls.delete(x)), toggle(k,v){if(v===undefined)v=!cls.has(k);if(v)cls.add(k);else cls.delete(k);return v;}},
+      setAttribute(k,v){attributes[k]=String(v)}, getAttribute(k){return attributes[k]||null},
+      querySelector(){return {setAttribute(){}}}, querySelectorAll(){return []},
+      addEventListener(){}, removeEventListener(){}, focus(){}, scrollIntoView(){}, appendChild(){}
+    });
+  }
+  return nodes.get(id);
+}
+class MockAudio {
+  constructor(){this.src='';this.currentTime=0;this.duration=8;this.error=null;this.ended=false;this.paused=true;this.listeners=new Map();}
+  addEventListener(type,fn){this.listeners.set(type,fn)}
+  removeEventListener(type){this.listeners.delete(type)}
+  play(){this.paused=false;return Promise.resolve()}
+  pause(){this.paused=true;}
+}
+const mem = new Map();
+const doc = {visibilityState:'visible',referrer:'',getElementById:node,querySelectorAll:()=>[],querySelector:()=>null,
+  addEventListener(){},body:{classList:{add(){},remove(){}}},createElement(){return node('new')},createElementNS(){return node('svg')}};
+const nav={onLine:true};
+const win={addEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}}),navigator:nav,scrollTo(){}};
+const fakeTimers = new Map(); let nextTimer=0, now=0;
+let realTimers=false;
+function setTimer(fn,ms){if(realTimers)return setTimeout(fn,ms);const id=++nextTimer;fakeTimers.set(id,{fn,at:now+ms});return id}
+function clearTimer(id){fakeTimers.delete(id);if(realTimers)clearTimeout(id)}
+function advance(ms){const end=now+ms;while(true){const entries=[...fakeTimers.entries()].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at);if(!entries.length)break;const [id,t]=entries[0];fakeTimers.delete(id);now=t.at;t.fn();}now=end;}
+const sandbox={console:{log:console.log,warn(){}},document:doc,window:win,navigator:nav,location:{protocol:'https:'},URL,
+  Audio:MockAudio,AbortController,Promise,Response,Request,Headers,
+  Date:{now:()=>now},performance:{now:()=>now},setTimeout:setTimer,clearTimeout:clearTimer,
+  requestAnimationFrame:fn=>setTimer(fn,0),cancelAnimationFrame:clearTimer,
+  localStorage:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)}};
+const context=vm.createContext(sandbox);
+const run=code=>vm.runInContext(code,context);
+run(data.replace('installSurahIcons();',''));
+// Avoid starting the real initialization and service-worker registration.
+run(source.slice(0,source.indexOf('/* ---------- mulai ---------- */')));
+function ok(code,label){assert.ok(run(code),label);console.log('PASS '+label);}
+(async()=>{
+  ok("SURAHS.length===38 && SURAHS[0].id===1 && defaultBrowseLevel()==='all'",'38 surahs and default browse mode');
+  run("state.focus.add(1);store.set('focusModeEnabled',true)");
+  ok("defaultBrowseLevel()==='focus' && browseLevelRequiresPin('all') && !browseLevelRequiresPin('focus')",'focus restriction retained');
+  run("store.set('focusModeEnabled',false)");
+  run("state.surah=SURAHS[0];state.verses=Array.from({length:7},(_,i)=>({no:i+1,global:i+1}));state.repeat=1;state.gap=1");
+  run("playAyah(0,true)");
+  ok("state.playing.idx===0 && state.playing.sourceIndex===0 && !!audioAttempt",'audio starts synchronously on tap');
+  advance(12000);
+  ok("state.playing.sourceIndex===1 && !!audioAttempt",'stalled audio advances to fallback');
+  const currentGeneration=run("playbackGeneration");
+  run("onAudioError(new Error('stale attempt'),"+(currentGeneration-1)+")");
+  ok("state.playing.sourceIndex===1",'stale audio error ignored');
+  run("audio.currentTime=2");advance(1000);advance(11000);
+  ok("state.playing.sourceIndex===1",'actual audio progress resets watchdog');
+  run("audio.ended=true;onEnded({currentTarget:audio})");
+  ok("state.timer!==null && audioAttempt===null",'watchdog suspended during deliberate gap');
+  advance(1000);
+  ok("state.playing.idx===1 && !!audioAttempt",'next ayah after deliberate gap');
+  run("stopAll();disposeAudio()");
+  ok("state.playing===null && audioAttempt===null && audio===null",'stop clears media and watchdog');
+  advance(50000);
+  ok("state.playing===null",'cancelled watchdog cannot restart playback');
+  run("playAyah(0,false);suspendAudioSession()");
+  ok("sessionSuspended && state.playing===null && audio===null",'background stops audio');
+  // A fully loaded text avoids an external network fetch on resume.
+  run("state.verses.forEach(v=>v.ar='text');savedNeedsRefresh=false;resumeAudioSession()");
+  ok("!sessionSuspended && state.playing===null && audio===null",'resume restores idle controls without autoplay');
+  fakeTimers.clear();realTimers=true;
+  assert.equal(await run("withDeadline(()=>Promise.resolve(42),50)"),42);
+  await assert.rejects(run("withDeadline(()=>new Promise(()=>{}),15)"),{name:'TimeoutError'});
+  console.log('PASS bounded operation settles on timeout');
+  await assert.rejects(run("(()=>{const c=new AbortController();const p=withDeadline(()=>new Promise(()=>{}),5000,c.signal);c.abort();return p})()"),{name:'AbortError'});
+  console.log('PASS bounded operation settles on cancel');
+  win.caches=sandbox.caches={open:async()=>{throw new Error('quota or cache failure')}};
+  await run("saveSurah()");
+  ok("saveJob===null && !$('btnSave').disabled && $('saveMeter').classList.contains('hidden')",'offline save cache failure restores controls');
+  sandbox.caches.open=()=>new Promise(()=>{});
+  const pending=run("saveSurah()");
+  ok("!!saveJob && $('btnSaveText').textContent==='Batalkan' && !$('btnSave').disabled",'pending save is cancellable');
+  run("cancelSave()");
+  await pending;
+  ok("saveJob===null && $('btnSaveText').textContent==='Simpan offline'",'cancelled offline save restores button');
+  ok("verseArabic(1,0,BASMALAH_AR)===BASMALAH_AR",'Fatihah basmalah remains verse one');
+  // Text timeout and request identity are checked with an immediate failed fetch.
+  sandbox.fetch=async()=>{throw new Error('network failure')};
+  run("state.verses.forEach(v=>delete v.ar)");
+  await run("loadText(state.surah)");
+  ok("textJob===null && !$('btnRetryText').classList.contains('hidden')",'text failure leaves retry available');
+  assert.ok(!worker.includes('client.navigate(')&&!worker.includes('self.skipWaiting('),'no forced worker navigation');
+  console.log('PASS safe service-worker activation');
+  const wc=vm.createContext({APP_VERSION:'10.2.0',AUDIO_CACHE_NAME:'hafiz-audio-v2',AUDIO_HOSTS:[],
+    self:{addEventListener(){},clients:{claim:async()=>{}},location:{origin:'https://example.test'}},
+    fetch:async()=>{throw new Error('offline')},caches:{open:async()=>({match:async()=>new Response('cached shell')})},
+    AbortController,Request,Response,Headers,URL,setTimeout,clearTimeout,console});
+  vm.runInContext(worker,wc);
+  const fallback=await vm.runInContext("navigateSafely(new Request('https://example.test/'))",wc);
+  assert.equal(await fallback.text(),'cached shell');
+  console.log('PASS offline navigation falls back to cached shell');
+  console.log('Stability checks passed');
+})().catch(error=>{console.error(error);process.exitCode=1;});
