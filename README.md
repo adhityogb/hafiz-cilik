@@ -126,3 +126,7 @@ Pengguna baru: Syekh Al-Afasy (`ar.alafasy`), kecepatan 1×, teks ayat tampil, u
 ## v14 – child touch and focus switch
 
 The Mode Fokus switch remains tappable with no targets and explains the minimum-one-target prerequisite; the label also activates it. PIN and session-scoped unlocking are unchanged. Target rows retain their DOM and scroll position when selected; avoid redundant grid, filter and authenticator work. Disable ordinary text selection, drag/callout, pinch zoom and double-tap zoom where the browser permits, while keeping search and PIN inputs editable and native single-finger scroll. Sticky settings header, lighter shadows and no hover motion on touch devices. Tests cover empty targets, reactivation, real label activation and preservation of target DOM. iOS browser accessibility zoom and physical-device responsiveness still require device testing.
+
+## v15 – repeat whole surah
+
+Orang Tua → Pengaturan latihan → Ulang satu surah: 1×, 3×, 5×, 10× (default 1×). Independent from repeat each ayah; the selected surah repeats from ayah one after the final ayah and configured gap. Only applies to Putar semua; the round limit is captured at the start. Single-ayah playback, stop, suspension, fallbacks and PIN policy remain unchanged. Each fully completed round earns existing ayah rewards plus five stars; the completion marker is stored once. Audio cache/data unchanged. Tests cover the nested repeat sequence, progress, fallback, stop during a round gap, default/persistence, parent authorization and responsive layout.

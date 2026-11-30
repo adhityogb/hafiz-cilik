@@ -53,12 +53,12 @@ run(source.slice(0,source.indexOf('/* ---------- mulai ---------- */')));
 function ok(code,label){assert.ok(run(code),label);console.log('PASS '+label);}
 (async()=>{
   ok("SURAHS.length===38 && SURAHS[0].id===1 && defaultBrowseLevel()==='all'",'38 surahs and default browse mode');
-  ok("state.reciter==='ar.alafasy' && state.speed===1 && state.hideText===false && state.repeat===1 && state.gap===1",'new install uses requested practice defaults');
-  run("store.set('reciter','ar.husary');store.set('speed',0.9);store.set('hideText',true);store.set('repeat',5);store.set('gap',0)");
-  ok("(()=>{const s=loadPracticeSettings();return s.reciter==='ar.husary'&&s.speed===0.9&&s.hideText===true&&s.repeat===5&&s.gap===0})()",'saved practice choices survive release including zero gap');
-  run("store.set('reciter','unknown');store.set('speed',99);store.set('hideText',null);store.set('repeat',0);store.set('gap',99)");
+  ok("state.reciter==='ar.alafasy' && state.speed===1 && state.hideText===false && state.repeat===1 && state.surahRepeat===1 && state.gap===1",'new install uses requested practice defaults');
+  run("store.set('reciter','ar.husary');store.set('speed',0.9);store.set('hideText',true);store.set('repeat',5);store.set('surahRepeat',3);store.set('gap',0)");
+  ok("(()=>{const s=loadPracticeSettings();return s.reciter==='ar.husary'&&s.speed===0.9&&s.hideText===true&&s.repeat===5&&s.surahRepeat===3&&s.gap===0})()",'saved practice choices survive release including zero gap');
+  run("store.set('reciter','unknown');store.set('speed',99);store.set('hideText',null);store.set('repeat',0);store.set('surahRepeat',99);store.set('gap',99)");
   ok("JSON.stringify(loadPracticeSettings())===JSON.stringify(PRACTICE_DEFAULTS)",'invalid saved settings fall back to requested defaults');
-  run("['reciter','speed','hideText','repeat','gap'].forEach(k=>store.del(k));");
+  run("['reciter','speed','hideText','repeat','surahRepeat','gap'].forEach(k=>store.del(k));");
   run("state.focus.add(1);store.set('focusModeEnabled',true)");
   ok("defaultBrowseLevel()==='focus' && browseLevelRequiresPin('all') && !browseLevelRequiresPin('focus')",'focus restriction retained');
   run("store.set('focusModeEnabled',false)");
@@ -85,6 +85,47 @@ function ok(code,label){assert.ok(run(code),label);console.log('PASS '+label);}
   // A fully loaded text avoids an external network fetch on resume.
   run("state.verses.forEach(v=>v.ar='text');savedNeedsRefresh=false;resumeAudioSession()");
   ok("!sessionSuspended && state.playing===null && audio===null",'resume restores idle controls without autoplay');
+  // Full-surah and per-ayah repeats compose without restarting the audio element.
+  run("state.surah=SURAHS.find(s=>s.id===108);state.verses=Array.from({length:state.surah.n},(_,i)=>({no:i+1,global:state.surah.start+i}));state.repeat=3;state.surahRepeat=3;state.gap=1;toggleAll()");
+  const expectedSequence=[];
+  const actualSequence=[];
+  const initialStars=run("state.stars");
+  for(let round=1;round<=3;round++) {
+    for(let ayah=0;ayah<3;ayah++) {
+      for(let repeat=1;repeat<=3;repeat++) {
+        expectedSequence.push([round,ayah,repeat]);
+        actualSequence.push(Array.from(run("[state.playing.surahRound,state.playing.idx,state.playing.rep]")));
+        ok("state.playing.surahTarget===3 && !!audioAttempt",'surah repeat retains session and audio attempt');
+        if(round===2 && ayah===0 && repeat===1) {
+          run("onAudioError(new Error('fallback test'))");
+          ok("state.playing.surahRound===2 && state.playing.idx===0 && state.playing.rep===1 && state.playing.sourceIndex===1",'fallback retains round and ayah counters');
+          ok("$('audioProgressLabel').textContent.includes('Surah 2/3')",'current surah round shown');
+        }
+        run("audio.ended=true;onEnded({currentTarget:audio})");
+        if(round!==3 || ayah!==2 || repeat!==3) {
+          ok("state.timer!==null && audioAttempt===null",'configured gap between repetitions');
+          advance(1000);
+        }
+      }
+    }
+  }
+  assert.deepEqual(actualSequence,expectedSequence);
+  ok("state.playing===null && state.timer===null && audioAttempt===null",'three complete rounds stop automatically');
+  assert.equal(run("state.stars"),initialStars+3*(3+5));
+  ok("store.get('hafal',[]).includes(108)",'completion and rewards are recorded');
+  run("state.repeat=1;state.surahRepeat=3;toggleAll()");
+  for(let i=0;i<3;i++){
+    run("audio.ended=true;onEnded({currentTarget:audio})");
+    if(i<2)advance(1000);
+  }
+  ok("state.timer!==null && state.playing.surahRound===1",'last ayah schedules next full pass');
+  run("toggleAll()");advance(10000);
+  ok("state.playing===null && state.timer===null",'stop cancels pending surah restart');
+  run("playAyah(1,false)");
+  ok("!state.playing.chain && state.playing.surahTarget===1",'single ayah tap does not start a surah loop');
+  run("audio.ended=true;onEnded({currentTarget:audio})");advance(10000);
+  ok("state.playing===null && state.timer===null",'single ayah stops normally');
+  run("state.repeat=1;state.surahRepeat=1;stopAll();disposeAudio();state.surah=SURAHS[0];state.verses=Array.from({length:7},(_,i)=>({no:i+1,global:i+1,ar:'text'}))");
   fakeTimers.clear();realTimers=true;
   assert.equal(await run("withDeadline(()=>Promise.resolve(42),50)"),42);
   await assert.rejects(run("withDeadline(()=>new Promise(()=>{}),15)"),{name:'TimeoutError'});
@@ -148,6 +189,8 @@ function ok(code,label){assert.ok(run(code),label);console.log('PASS '+label);}
   ok("state.level==='focus' && homeFilter==='all'",'hidden filter controls cannot widen scope');
   await click('injectedRepeat',{repeat:'10'},'sheet');
   ok("state.repeat===1",'closed settings cannot change repetition');
+  await click('injectedSurahRepeat',{surahRepeat:'10'},'sheet');
+  ok("state.surahRepeat===1",'closed settings cannot change surah repetition');
   await click('navSurah',{nav:'home'});
   ok("state.level==='focus' && !libraryAccessGranted && parentGateState.pendingLevel==='all'",'library opens PIN prompt, not catalog');
   await run("submitParentPin('0000')");
@@ -177,6 +220,10 @@ function ok(code,label){assert.ok(run(code),label);console.log('PASS '+label);}
   ok("parentSettingsAuthorized() && $('btnParentProtection').disabled",'focus requires PIN even in parent settings');
   await click('parentRepeat',{repeat:'5'},'sheet');
   ok("state.repeat===5",'authorized parent can configure repetition');
+  await click('parentSurahRepeat',{surahRepeat:'5'},'sheet');
+  ok("state.surahRepeat===5 && store.get('surahRepeat',1)===5",'authorized parent can save whole surah repeat');
+  await click('invalidSurahRepeat',{surahRepeat:'99'},'sheet');
+  ok("state.surahRepeat===5",'invalid whole surah repeat ignored');
   await click('btnUseFocus',{},'sheet');
   ok("!focusModeEnabled() && state.level==='all' && !parentSettingsAuthorized() && state.focus.size===2",'disabling focus restores library without deleting targets');
   // A second activation with an existing authenticated PIN should work immediately.

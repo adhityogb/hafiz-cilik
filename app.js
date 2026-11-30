@@ -16,7 +16,7 @@ const REPEATS = [1, 3, 5, 10];
 const GAPS = [0, 1, 2, 4];
 const SPEEDS = [0.75, 0.9, 1, 1.15];
 const $ = id => document.getElementById(id);
-const RELEASE = '20261130ui14';
+const RELEASE = '20261130ui15';
 const TEXT_TIMEOUT_MS = 10000;
 const AUDIO_STALL_MS = 12000;
 const AUDIO_DOWNLOAD_TIMEOUT_MS = 15000;
@@ -76,6 +76,7 @@ const PRACTICE_DEFAULTS = Object.freeze({
   speed: 1,
   hideText: false,
   repeat: 1,
+  surahRepeat: 1,
   gap: 1
 });
 function loadPracticeSettings() {
@@ -83,12 +84,14 @@ function loadPracticeSettings() {
   const speed = store.get('speed', PRACTICE_DEFAULTS.speed);
   const hideText = store.get('hideText', PRACTICE_DEFAULTS.hideText);
   const repeat = store.get('repeat', PRACTICE_DEFAULTS.repeat);
+  const surahRepeat = store.get('surahRepeat', PRACTICE_DEFAULTS.surahRepeat);
   const gap = store.get('gap', PRACTICE_DEFAULTS.gap);
   return {
     reciter: RECITERS.some(r => r.id === reciter) ? reciter : PRACTICE_DEFAULTS.reciter,
     speed: SPEEDS.includes(speed) ? speed : PRACTICE_DEFAULTS.speed,
     hideText: typeof hideText === 'boolean' ? hideText : PRACTICE_DEFAULTS.hideText,
     repeat: REPEATS.includes(repeat) ? repeat : PRACTICE_DEFAULTS.repeat,
+    surahRepeat: REPEATS.includes(surahRepeat) ? surahRepeat : PRACTICE_DEFAULTS.surahRepeat,
     gap: GAPS.includes(gap) ? gap : PRACTICE_DEFAULTS.gap
   };
 }
@@ -102,7 +105,7 @@ const state = {
   verses: [],          // [{no, global, ar, latin, id}]
   stars: store.get('stars', 0),
   saved: new Set(),    // nomor ayat global yang audionya sudah tersimpan
-  playing: null,       // {idx, rep, target, chain, sourceIndex}
+  playing: null,       // {idx, rep, target, chain, sourceIndex, surahRound, surahTarget}
   timer: null
 };
 
@@ -1057,7 +1060,7 @@ function surahSaved(s) {
 // No representations of Allah, angels, prophets, or complete humans/animals.
 const SURAH_ART_THEMES = Object.freeze({"1":"garden","78":"sky","79":"garden","80":"garden","81":"sun","82":"sky","83":"dawn","84":"sky","85":"dusk","86":"night","87":"garden","88":"sky","89":"dawn","90":"garden","91":"sun","92":"night","93":"sun","94":"garden","95":"garden","96":"sky","97":"night","98":"sky","99":"dusk","100":"dawn","101":"dawn","102":"sun","103":"garden","104":"garden","105":"dusk","106":"dawn","107":"garden","108":"sky","109":"sky","110":"garden","111":"sun","112":"dusk","113":"dawn","114":"night"});
 // One unique illustration for Al-Fatihah and every surah in Juz 30.
-function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui14'; }
+function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui15'; }
 function surahTheme(s) { return SURAH_ART_THEMES[s.id] || s.sky; }
 let homeFilter = 'all';
 let homeNav = 'home';
@@ -1217,13 +1220,15 @@ function backHome() {
 function renderSegs() {
   $('segRepeat').innerHTML = REPEATS.map(r => `
     <button class="chip" type="button" data-repeat="${r}" aria-pressed="${r === state.repeat}">${r}×</button>`).join('');
+  $('segSurahRepeat').innerHTML = REPEATS.map(r => `
+    <button class="chip" type="button" data-surah-repeat="${r}" aria-pressed="${r === state.surahRepeat}">${r}×</button>`).join('');
   $('segGap').innerHTML = GAPS.map(g => `
     <button class="chip" type="button" data-gap="${g}" aria-pressed="${g === state.gap}">${g === 0 ? 'Tanpa' : g + ' dtk'}</button>`).join('');
   $('segSpeed').innerHTML = SPEEDS.map(v => `
     <button class="chip" type="button" data-speed="${v}" aria-pressed="${v === state.speed}">${v + '×'}</button>`).join('');
   const info = $('playerInfo');
   const reciter = RECITERS.find(r => r.id === state.reciter);
-  if (info) info.textContent = (reciter ? reciter.name : RECITERS[0].name) + ' · ' + state.repeat + '× ulang · ' + (state.gap ? state.gap + ' dtk jeda' : 'tanpa jeda') + ' · ' + state.speed + '×';
+  if (info) info.textContent = (reciter ? reciter.name : RECITERS[0].name) + ' · Ayat ' + state.repeat + '× · Surah ' + state.surahRepeat + '× · ' + (state.gap ? state.gap + ' dtk jeda' : 'tanpa jeda') + ' · ' + state.speed + '×';
 }
 
 function renderVerses() {
@@ -1407,7 +1412,11 @@ function renderAudioProgress() {
   if (bar.max !== max) bar.max = max;
   if (bar.value !== seconds) bar.value = seconds;
   const time = format(seconds), length = format(duration);
-  const label = active ? 'Ayat ' + (state.playing.idx + 1) + ' · Ulang ' + state.playing.rep + '/' + state.playing.target : 'Progres ayat';
+  const cur = state.playing;
+  const label = active
+    ? (cur.chain && cur.surahTarget > 1 ? 'Surah ' + cur.surahRound + '/' + cur.surahTarget + ' · ' : '') +
+      'Ayat ' + (cur.idx + 1) + ' · Ulang ' + cur.rep + '/' + cur.target
+    : 'Progres ayat';
   if ($('audioTime').textContent !== time) $('audioTime').textContent = time;
   if ($('audioDuration').textContent !== length) $('audioDuration').textContent = length;
   if ($('audioProgressLabel').textContent !== label) $('audioProgressLabel').textContent = label;
@@ -1426,7 +1435,7 @@ function stopAll() {
   renderAudioProgress();
 }
 
-function playAyah(idx, chain) {
+function playAyah(idx, chain, cycle = null) {
   if (sessionSuspended || !canOpenSurah(state.surah) || !Number.isInteger(idx) || !state.verses[idx]) return;
   if (state.focus.has(state.surah.id) && +store.get('lastPracticedTarget', 0) !== state.surah.id) store.set('lastPracticedTarget', state.surah.id);
   if (state.playing && state.playing.idx === idx && !chain) { stopAll(); return; }
@@ -1436,7 +1445,11 @@ function playAyah(idx, chain) {
   state.timer = null;
   if (state.playing) clearPaint(state.playing.idx);
 
-  state.playing = { idx, rep: 1, target: state.repeat, chain: !!wasChain, sourceIndex: 0 };
+  // A full-surah repeat count is fixed for this playback session. A new
+  // Putar semua tap starts a new session; a single ayah never repeats the surah.
+  const plan = wasChain ? (cycle || {round:1,total:state.surahRepeat}) : {round:1,total:1};
+  state.playing = { idx, rep: 1, target: state.repeat, chain: !!wasChain, sourceIndex: 0,
+                    surahRound: plan.round, surahTarget: plan.total };
   paintPlaying(idx);
   updateAllBtn(!!wasChain);
   start(idx);
@@ -1505,16 +1518,26 @@ function onEnded(event) {
   if (cur.chain && cur.idx + 1 < state.verses.length) {
     const next = cur.idx + 1;
     clearPaint(cur.idx);
-    scheduleAudio(cur, () => playAyah(next, true), gapMs);
+    scheduleAudio(cur, () => playAyah(next, true, {round:cur.surahRound,total:cur.surahTarget}), gapMs);
     return;
   }
 
-  const finishedSurah = cur.chain;
-  stopAll();
-  if (finishedSurah) {
+  // A completed full pass earns the same reward as before, even if a later
+  // pass is cancelled. Advance with the existing cancellable gap timer.
+  if (cur.chain) {
     addStar(5);
     markHafal(state.surah.id);
-    toast(`Selesai satu surah! Kamu dapat 5 bintang`);
+    if (cur.surahRound < cur.surahTarget) {
+      clearPaint(cur.idx);
+      scheduleAudio(cur, () => playAyah(0, true, {round:cur.surahRound+1,total:cur.surahTarget}), gapMs);
+      return;
+    }
+  }
+  stopAll();
+  if (cur.chain) {
+    toast(cur.surahTarget > 1
+      ? 'Alhamdulillah! Selesai ' + cur.surahTarget + ' putaran surah'
+      : 'Selesai satu surah! Kamu dapat 5 bintang');
   }
 }
 
@@ -1552,6 +1575,7 @@ function updateAllBtn(on) {
 
 function markHafal(id) {
   const set = new Set(store.get('hafal', []));
+  if (set.has(id)) return;
   set.add(id);
   store.set('hafal', Array.from(set));
   renderGrid();
@@ -1823,7 +1847,7 @@ async function handleAppClick(e) {
   if (!$('parentGate').classList.contains('hidden') && !t.closest('#parentGate')) return;
   if (!$('sheet').classList.contains('hidden') && !t.closest('#sheet')) return;
   if (!$('installSheet').classList.contains('hidden') && !t.closest('#installSheet')) return;
-  const parentAction = t.dataset.repeat !== undefined || t.dataset.gap !== undefined ||
+  const parentAction = t.dataset.repeat !== undefined || t.dataset.surahRepeat !== undefined || t.dataset.gap !== undefined ||
     t.dataset.speed !== undefined || t.dataset.focus !== undefined || t.dataset.reciter !== undefined ||
     ['btnHideText','btnParentProtection','btnChangeParentPin','btnSetupParentRecovery','btnClearFocus','btnUseFocus','btnClearAudio','btnResetStars'].includes(t.id);
   if (parentAction && !parentSettingsAuthorized()) return;
@@ -1870,6 +1894,15 @@ async function handleAppClick(e) {
     state.repeat = +t.dataset.repeat; store.set('repeat', state.repeat);
     if (state.playing) { state.playing.target = state.repeat; paintRepeat(state.playing.idx); }
     renderSegs(); return;
+  }
+  if (t.dataset.surahRepeat !== undefined) {
+    const value = +t.dataset.surahRepeat;
+    if (!REPEATS.includes(value)) return;
+    state.surahRepeat = value;
+    store.set('surahRepeat', value);
+    renderSegs();
+    if (state.playing && state.playing.chain) toast('Jumlah ulang surah berlaku saat Putar semua berikutnya');
+    return;
   }
   if (t.dataset.gap !== undefined && t.dataset.gap !== '' && GAPS.includes(+t.dataset.gap)) {
     state.gap = +t.dataset.gap; store.set('gap', state.gap); renderSegs(); return;

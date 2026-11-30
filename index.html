@@ -16,14 +16,14 @@
     window.dispatchEvent(new Event('installready'));
   });
 </script>
-<link rel="manifest" href="./manifest.webmanifest?v=20261130ui14">
+<link rel="manifest" href="./manifest.webmanifest?v=20261130ui15">
 <link rel="icon" href="./icons/favicon-48-v5.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-v5.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Amiri+Quran&display=swap" media="print" onload="this.media='all'">
 
-<link rel="stylesheet" href="./app.css?v=20261130ui14">
-<link rel="stylesheet" href="./ui-v4.css?v=20261130ui14">
+<link rel="stylesheet" href="./app.css?v=20261130ui15">
+<link rel="stylesheet" href="./ui-v4.css?v=20261130ui15">
 </head>
 <body>
 
@@ -176,7 +176,7 @@
     <div class="detail-heading"><button class="btn btn--icon" id="btnBack" type="button" aria-label="Kembali ke daftar surah"><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg></button><span>Hafalan surah</span><span class="detail-brand"><img class="detail-mark" src="./icons/icon-192-v5.png" alt=""><img class="detail-wordmark" src="./icons/reference/wordmark-transparent.png" alt="HafizKu"></span></div>
     <section class="hero" id="hero">
       <div class="hero__visual" aria-hidden="true">
-        <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp?v=20261130ui14" width="384" height="384" alt="">
+        <img class="hero__sym" id="heroSym" src="./icons/surah-unique/114.webp?v=20261130ui15" width="384" height="384" alt="">
       </div>
       <div class="hero__text">
         <span class="hero__number" id="heroNumber">Surah 114</span>
@@ -299,6 +299,7 @@
       <span class="row__hint">Sembunyikan teks Arab, latin, dan arti. Daftar ayat menjadi tombol angka saja.</span>
     </div>
       <div class="row"><div class="row__top"><span class="row__label">Ulang tiap ayat</span></div><div class="seg" id="segRepeat" role="group" aria-label="Jumlah ulangan tiap ayat"></div></div>
+      <div class="row"><div class="row__top"><span class="row__label">Ulang satu surah</span></div><span class="row__hint practice-repeat-hint">Ulang dari ayat pertama setelah surah selesai. Berlaku saat Putar semua.</span><div class="seg" id="segSurahRepeat" role="group" aria-label="Jumlah putaran satu surah"></div></div>
       <div class="row"><div class="row__top"><span class="row__label">Jeda untuk menirukan</span></div><div class="seg" id="segGap" role="group" aria-label="Lama jeda"></div></div></div>
     </details>
     <details class="parent-group" id="offlineSettings">
@@ -388,7 +389,7 @@
   <span id="toastText"></span>
 </div>
 
-<script src="./data.js?v=20261130ui14"></script>
-<script src="./app.js?v=20261130ui14"></script>
+<script src="./data.js?v=20261130ui15"></script>
+<script src="./app.js?v=20261130ui15"></script>
 </body>
 </html>

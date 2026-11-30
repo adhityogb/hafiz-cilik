@@ -22,9 +22,11 @@ app = (ROOT / "app.js").read_text()
 index = (ROOT / "index.html").read_text()
 render = app[app.index("const SURAH_ART_THEMES"):app.index("function renderSegs")]
 picker = app[app.index("function renderFocusPicker("):app.index("function guideFocusSelection(")]
+segments = app[app.index("function renderSegs()"):app.index("function renderVerses()")]
 setup = r"""
 const $ = id => document.getElementById(id);
-const state = {level:'all', focus:new Set([114,113,112]), verses:[]};
+const state = {level:'all', focus:new Set([114,113,112]), verses:[],repeat:1,surahRepeat:1,gap:1,speed:1,reciter:'ar.alafasy'};
+const REPEATS=[1,3,5,10],GAPS=[0,1,2,4],SPEEDS=[0.75,0.9,1,1.15];
 const store = {get:(key, fallback)=>key==='hafal'?[114,105]:fallback};
 const FEATURES = {memorizationMarker:false};
 const icon = (id, cls='ico') => '<svg class="'+cls+'" aria-hidden="true"><use href="#'+id+'"></use></svg>';
@@ -33,7 +35,7 @@ const surahSaved = s => s.id===114 || s.id===113;
 let libraryAccessGranted=false, sessionSuspended=false;
 const focusModeEnabled=()=>false, browseLevelRequiresPin=()=>false, canOpenSurah=s=>!!s, parentProtectionEnabled=()=>true;
 const nextPracticeTarget=hafal=>SURAHS.find(s=>state.focus.has(s.id)&&!hafal.has(s.id))||null;
-const stopAll=()=>{}, renderSegs=()=>{}, renderVerses=()=>{}, renderMarkerSummary=()=>{}, updateSaveBtn=()=>{}, renderAudioProgress=()=>{}, loadText=()=>{}, cancelTextLoad=()=>{}, cancelSave=()=>{}, setTextStatus=()=>{};
+const stopAll=()=>{}, renderVerses=()=>{}, renderMarkerSummary=()=>{}, updateSaveBtn=()=>{}, renderAudioProgress=()=>{}, loadText=()=>{}, cancelTextLoad=()=>{}, cancelSave=()=>{}, setTextStatus=()=>{};
 """
 checks = r"""
 renderGrid();
@@ -157,16 +159,25 @@ window.runLayoutQA = function() {
   assert(getComputedStyle(toggle,'::before').backgroundColor==='rgb(15, 118, 110)','active toggle uses emerald track');
   assert(panel.scrollWidth<=panel.clientWidth+2,'parent settings horizontal fit');
   assert(close(rect($('btnCloseSheet')).width,44),'close button is consistent');
+  $('programSettings').open=false;
+  $('practiceSettings').open=true;
+  renderSegs();
+  const surahRepeats=[...$('segSurahRepeat').querySelectorAll('button')];
+  assert(surahRepeats.map(b=>b.dataset.surahRepeat).join(',')==='1,3,5,10','surah repeat choices');
+  assert(surahRepeats.every(b=>rect(b).height>=44 && rect(b).width>=44),'whole surah repeat touch targets');
+  assert(panel.scrollWidth<=panel.clientWidth+2,'repeat settings fit mobile panel');
+  state.surahRepeat=5;renderSegs();
+  assert($('segSurahRepeat').querySelector('[aria-pressed="true"]').dataset.surahRepeat==='5','surah repeat selection updates');
   $('sheet').classList.add('hidden');
   assert(document.querySelectorAll('.parent-group').length===4,'four settings groups');
-  assert(!$('viewSurah').querySelector('[data-repeat], [data-gap], #segRepeat, #segGap, #segSpeed'),'training controls moved out of child player');
+  assert(!$('viewSurah').querySelector('[data-repeat], [data-surah-repeat], [data-gap], #segRepeat, #segSurahRepeat, #segGap, #segSpeed'),'training controls moved out of child player');
   return 'PASS '+innerWidth+'px: 38 cards, 38 details, navigation and controls';
 };
 """
 # Use actual index and stylesheet cascade, but block external font requests for deterministic testing.
 # Local browser fallback fonts are intentionally tested, not remote network availability.
 frame = re.sub(r'<link[^>]+https://fonts\.[^>]+>', '', index)
-frame, replaced = re.subn(r'<script src="\./app\.js\?v=[^"]+"></script>', lambda _: '<script>'+setup+render+picker+checks+'</script>', frame)
+frame, replaced = re.subn(r'<script src="\./app\.js\?v=[^"]+"></script>', lambda _: '<script>'+setup+render+segments+picker+checks+'</script>', frame)
 assert replaced==1, 'app script anchor missing'
 
 runner = """<!doctype html><meta charset="utf-8"><body><pre id="result">PENDING</pre><script>

@@ -302,3 +302,9 @@ svg.nav-lock,svg.ico,button .ico,button img{pointer-events:none}
 .card__sym,.hero__sym{filter:none}
 @media(hover:none){.card:hover,.btn:hover,.ayah:hover,.ayah-number:hover{transform:none}.card:active,.btn:active,.ayah:active,.ayah-number:active,.chip:active{transform:none;box-shadow:none}.card:active{filter:brightness(.98)}}
 @media(prefers-reduced-motion:reduce){.card,.ayah,.ayah-number,.btn,.chip,.pick__opt{transition:none}}
+
+/* v15: independent surah loop controls in the existing parent practice group. */
+#segSurahRepeat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px}
+#segSurahRepeat .chip{min-width:0;min-height:44px;padding:8px 4px;white-space:nowrap}
+.practice-repeat-hint{display:block;margin-top:5px;line-height:1.4}
+.player-progress__label{min-width:0;line-height:1.4;overflow-wrap:anywhere}.player-info{overflow-wrap:anywhere}
