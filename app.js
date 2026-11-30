@@ -16,7 +16,7 @@ const REPEATS = [1, 3, 5, 10];
 const GAPS = [0, 1, 2, 4];
 const SPEEDS = [0.75, 0.9, 1, 1.15];
 const $ = id => document.getElementById(id);
-const RELEASE = '20261130ui11';
+const RELEASE = '20261130ui12';
 const TEXT_TIMEOUT_MS = 10000;
 const AUDIO_STALL_MS = 12000;
 const AUDIO_DOWNLOAD_TIMEOUT_MS = 15000;
@@ -196,7 +196,7 @@ function disposeAudio() {
 
 /* ---------- utilitas ---------- */
 function icon(id, cls) {
-  return `<svg class="${cls || 'ico'}" aria-hidden="true"><use href="#${id}"></use></svg>`;
+  return `<svg class="${cls || 'ico'}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><use href="#${id}"></use></svg>`;
 }
 function esc(s) {
   return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1038,7 +1038,7 @@ function surahSaved(s) {
 // No representations of Allah, angels, prophets, or complete humans/animals.
 const SURAH_ART_THEMES = Object.freeze({"1":"garden","78":"sky","79":"garden","80":"garden","81":"sun","82":"sky","83":"dawn","84":"sky","85":"dusk","86":"night","87":"garden","88":"sky","89":"dawn","90":"garden","91":"sun","92":"night","93":"sun","94":"garden","95":"garden","96":"sky","97":"night","98":"sky","99":"dusk","100":"dawn","101":"dawn","102":"sun","103":"garden","104":"garden","105":"dusk","106":"dawn","107":"garden","108":"sky","109":"sky","110":"garden","111":"sun","112":"dusk","113":"dawn","114":"night"});
 // One unique illustration for Al-Fatihah and every surah in Juz 30.
-function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui11'; }
+function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui12'; }
 function surahTheme(s) { return SURAH_ART_THEMES[s.id] || s.sky; }
 let homeFilter = 'all';
 let homeNav = 'home';
@@ -1136,7 +1136,7 @@ function renderGrid() {
         <span class="card__name">${esc(s.name)}</span>
         <span class="card__meaning">${esc(s.meaning)}</span>
       </span>
-      <span class="card__meta"><span>${s.n} ayat</span>${icon('i-chev','ico card__chev')}</span>
+      <span class="card__meta"><span>${s.n} ayat</span>${icon('i-chevron-right','ico card__chev')}</span>
     </button>`).join(''));
 }
 
@@ -1245,21 +1245,14 @@ function renderVerses() {
           ${v.id ? `<span class="ayah__id">${esc(v.id)}</span>` : ''}
           <span class="ayah__status" data-status="${i}">${v.ar ? '' : 'Ketuk untuk dengar'}</span>
         </span>
-        ${icon('i-play', 'ayah__cue')}
+        <span class="ayah__cue" data-cue="${i}">${icon('i-play')}</span>
       </button>
       <button class="ayah-mark-btn ${marker === v.no ? 'is-on' : ''}" type="button" data-mark="${v.no}" aria-pressed="${marker === v.no}" aria-label="Tandai ayat ${v.no} sebagai hafalan saat ini">
         ${icon('i-bookmark')}
         <span>${marker === v.no ? 'Ditandai' : 'Tandai'}</span>
       </button>
     </div>`).join('');
-  wrap.querySelectorAll('.ayah').forEach((el, i) => {
-    const cue = el.querySelector('.ayah__cue');
-    const box = document.createElement('span');
-    box.className = 'ayah__cue';
-    box.dataset.cue = i;
-    box.innerHTML = icon('i-play');
-    cue.replaceWith(box);
-  });
+
 }
 
 

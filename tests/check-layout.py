@@ -116,9 +116,31 @@ window.runLayoutQA = function() {
   const nav=[...document.querySelectorAll('.dock .nav-btn')];
   assert(nav.length===3 && nav.every(b=>rect(b).width>=44 && rect(b).height>=44),'three accessible navigation targets');
   assert(nav.map(b=>b.textContent.trim()).join('|')==='Surah|Hafalan|Orang Tua','distinct navigation labels');
+  for (const button of nav) {
+    const tile=rect(button.querySelector('.nav-symbol')), art=rect(button.querySelector('.nav-symbol>.ico'));
+    assert(close(art.width,24)&&close(art.height,24),'uniform navigation icon size');
+    assert(close((tile.left+tile.right)/2,(art.left+art.right)/2)&&close((tile.top+tile.bottom)/2,(art.top+art.bottom)/2),'centered navigation icon');
+  }
+  $('navLibraryLock').classList.remove('hidden');
+  assert(rect($('navLibraryLock')).width<24,'compact lock badge');
+  const rightIcon=$('btnContinue').querySelector('.continue-chevron');
+  assert(rightIcon.querySelector('use').getAttribute('href')==='#i-chevron-right' && rect(rightIcon).width===16,'continue uses forward chevron');
+  $('sheet').classList.remove('hidden');
+  const panel=$('sheet').querySelector('.sheet__panel');
+  $('programSettings').open=true;
+  const toggle=$('btnUseFocus');
+  assert(rect(toggle).width>=44&&rect(toggle).height>=44,'focus switch touch target');
+  toggle.setAttribute('aria-checked','false');
+  const track=getComputedStyle(toggle,'::before');
+  assert(track.backgroundColor==='rgb(202, 213, 218)','inactive toggle uses neutral track');
+  toggle.setAttribute('aria-checked','true');
+  assert(getComputedStyle(toggle,'::before').backgroundColor==='rgb(15, 118, 110)','active toggle uses emerald track');
+  assert(panel.scrollWidth<=panel.clientWidth+2,'parent settings horizontal fit');
+  assert(rect($('btnCloseSheet')).width===44,'close button is consistent');
+  $('sheet').classList.add('hidden');
   assert(document.querySelectorAll('.parent-group').length===4,'four settings groups');
   assert(!$('viewSurah').querySelector('[data-repeat], [data-gap], #segRepeat, #segGap, #segSpeed'),'training controls moved out of child player');
-  return 'PASS '+innerWidth+'px: 38 cards and 38 details';
+  return 'PASS '+innerWidth+'px: 38 cards, 38 details, navigation and controls';
 };
 """
 # Use actual index and stylesheet cascade, but block external font requests for deterministic testing.
