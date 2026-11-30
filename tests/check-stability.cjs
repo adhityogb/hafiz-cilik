@@ -27,20 +27,22 @@ class MockAudio {
   constructor(){this.src='';this.currentTime=0;this.duration=8;this.error=null;this.ended=false;this.paused=true;this.listeners=new Map();}
   addEventListener(type,fn){this.listeners.set(type,fn)}
   removeEventListener(type){this.listeners.delete(type)}
-  play(){this.paused=false;return Promise.resolve()}
+  play(){this.paused=false;this.ended=false;return Promise.resolve()}
   pause(){this.paused=true;}
 }
 const mem = new Map();
 const doc = {visibilityState:'visible',referrer:'',getElementById:node,querySelectorAll:()=>[],querySelector:()=>null,
   addEventListener(){},body:{classList:{add(){},remove(){}}},createElement(){return node('new')},createElementNS(){return node('svg')}};
-const nav={onLine:true};
+const mediaHandlers=new Map();
+const nav={onLine:true,audioSession:{type:'auto'},mediaSession:{playbackState:'none',metadata:null,setActionHandler:(action,fn)=>mediaHandlers.set(action,fn)}};
 const win={addEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}}),navigator:nav,scrollTo(){}};
 const fakeTimers = new Map(); let nextTimer=0, now=0;
 let realTimers=false;
 function setTimer(fn,ms){if(realTimers)return setTimeout(fn,ms);const id=++nextTimer;fakeTimers.set(id,{fn,at:now+ms});return id}
 function clearTimer(id){fakeTimers.delete(id);if(realTimers)clearTimeout(id)}
 function advance(ms){const end=now+ms;while(true){const entries=[...fakeTimers.entries()].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at);if(!entries.length)break;const [id,t]=entries[0];fakeTimers.delete(id);now=t.at;t.fn();}now=end;}
-const sandbox={console:{log:console.log,warn(){}},document:doc,window:win,navigator:nav,location:{protocol:'https:'},URL,
+const sandbox={console:{log:console.log,warn(){}},document:doc,window:win,navigator:nav,location:{protocol:'https:',href:'https://hafizku.pages.dev/'},URL,
+  MediaMetadata:class {constructor(value){Object.assign(this,value)}},
   Audio:MockAudio,AbortController,Promise,Response,Request,Headers,
   Date:{now:()=>now},performance:{now:()=>now},setTimeout:setTimer,clearTimeout:clearTimer,
   requestAnimationFrame:fn=>setTimer(fn,0),cancelAnimationFrame:clearTimer,
@@ -80,11 +82,54 @@ function ok(code,label){assert.ok(run(code),label);console.log('PASS '+label);}
   ok("state.playing===null && audioAttempt===null && audio===null",'stop clears media and watchdog');
   advance(50000);
   ok("state.playing===null",'cancelled watchdog cannot restart playback');
-  run("playAyah(0,false);suspendAudioSession()");
-  ok("sessionSuspended && state.playing===null && audio===null",'background stops audio');
-  // A fully loaded text avoids an external network fetch on resume.
-  run("state.verses.forEach(v=>v.ar='text');savedNeedsRefresh=false;resumeAudioSession()");
-  ok("!sessionSuspended && state.playing===null && audio===null",'resume restores idle controls without autoplay');
+  run("playAyah(0,false);audio.currentTime=2;document.visibilityState='hidden';suspendAudioSession()");
+  ok("sessionSuspended && !!state.playing && !!audioAttempt && audio.currentTime===2 && audioWatchdog===null && !audio.paused",'screen lock preserves current audio and attempt');
+  ok("navigator.audioSession.type==='playback' && navigator.mediaSession.playbackState==='playing' && navigator.mediaSession.metadata.title.includes('Al-Fatihah')",'lock-screen media metadata and playback category');
+  const lockedAudio=run("audio");
+  advance(60000);
+  ok("state.playing.idx===0 && audioAttempt.generation===playbackGeneration",'no background watchdog falsely restarts audio');
+  mediaHandlers.get('pause')();
+  ok("mediaPaused && audio.paused && navigator.mediaSession.playbackState==='paused' && audio.currentTime===2",'lock-screen pause retains position');
+  mediaHandlers.get('play')();
+  assert.equal(run("audio"),lockedAudio);
+  ok("!mediaPaused && !audio.paused && audio.currentTime===2 && !!audioAttempt",'lock-screen play resumes same audio and position');
+  run("state.verses.forEach(v=>v.ar='text');savedNeedsRefresh=false;document.visibilityState='visible';resumeAudioSession()");
+  assert.equal(run("audio"),lockedAudio);
+  ok("!sessionSuspended && !!state.playing && !audio.paused && !!audioWatchdog && audio.currentTime===2",'unlock keeps audio and restores watchdog');
+  run("stopAll();disposeAudio()");
+  ok("state.playing===null && navigator.mediaSession.playbackState==='none' && navigator.audioSession.type==='auto'",'stop releases media session');
+  run("state.surah=SURAHS.find(s=>s.id===108);state.verses=Array.from({length:3},(_,i)=>({no:i+1,global:state.surah.start+i,ar:'text'}));state.repeat=3;state.surahRepeat=3;state.gap=1;toggleAll();audio.ended=true;onEnded({currentTarget:audio})");
+  ok("!!pendingAudioStep && state.timer!==null && state.playing.rep===2",'foreground deliberate gap queued');
+  run("document.visibilityState='hidden';suspendAudioSession()");
+  ok("!pendingAudioStep && state.timer===null && state.playing.rep===2 && !!audioAttempt",'lock during gap continues immediately');
+  // Every remaining ayah repetition and full-surah round advances without a JS timer.
+  const lockedSequence=[];
+  for(let i=1;i<27;i++){
+    lockedSequence.push(Array.from(run("[state.playing.surahRound,state.playing.idx,state.playing.rep]")));
+    if(i===9) {
+      run("onAudioError(new Error('background fallback'))");
+      ok("state.playing.surahRound===2 && state.playing.idx===0 && state.playing.sourceIndex===1",'hidden audio fallback retains counters');
+    }
+    run("audio.ended=true;onEnded({currentTarget:audio})");
+    assert.equal(run("state.timer"),null);
+  }
+  const expectedLocked=[];
+  for(let r=1;r<=3;r++)for(let a=0;a<3;a++)for(let n=1;n<=3;n++)expectedLocked.push([r,a,n]);
+  assert.deepEqual(lockedSequence,expectedLocked.slice(1));
+  ok("state.playing===null && !audioAttempt && navigator.mediaSession.playbackState==='none'",'locked three-round session ends without restart');
+  run("document.visibilityState='visible';resumeAudioSession();state.repeat=1;state.surahRepeat=1;state.surah=SURAHS[0];state.verses=Array.from({length:7},(_,i)=>({no:i+1,global:i+1,ar:'text'}));toggleAll();audio.ended=true;onEnded({currentTarget:audio});pauseForMediaControls()");
+  ok("mediaPaused && !!pendingAudioStep && state.timer===null",'pause during gap holds next step');
+  run("document.visibilityState='hidden';suspendAudioSession()");
+  advance(3000);
+  ok("mediaPaused && state.playing.idx===0 && !!pendingAudioStep",'locked paused gap does not advance');
+  mediaHandlers.get('play')();
+  ok("!mediaPaused && state.playing.idx===1 && !pendingAudioStep",'lock-screen resume advances queued next ayah');
+  mediaHandlers.get('stop')();
+  ok("state.playing===null && pendingAudioStep===null && !audioAttempt",'lock-screen stop cancels the session');
+  run("document.visibilityState='visible';resumeAudioSession();toggleAll();suspendAudioSession(true)");
+  ok("state.playing===null && audio===null",'actual navigation disposes playback');
+  run("resumeAudioSession()");
+  ok("!sessionSuspended && state.playing===null && audio===null",'return after navigation does not autoplay');
   // Full-surah and per-ayah repeats compose without restarting the audio element.
   run("state.surah=SURAHS.find(s=>s.id===108);state.verses=Array.from({length:state.surah.n},(_,i)=>({no:i+1,global:state.surah.start+i}));state.repeat=3;state.surahRepeat=3;state.gap=1;toggleAll()");
   const expectedSequence=[];
@@ -208,12 +253,21 @@ function ok(code,label){assert.ok(run(code),label);console.log('PASS '+label);}
   await run("submitParentPin('1234')");
   run("suspendAudioSession();resumeAudioSession()");
   ok("!libraryAccessGranted && state.level==='focus' && browseLevelRequiresPin('all')",'background revokes access and resume preserves focus');
+  // Temporary library access never permits non-target audio after lock.
+  await click('navSurah',{nav:'home'});
+  await run("submitParentPin('1234')");
+  run("store.set('text:1',Array.from({length:7},()=>({ar:'text',latin:'',id:''})));openSurah(SURAHS[0]);toggleAll();document.visibilityState='hidden';suspendAudioSession()");
+  ok("!libraryAccessGranted && state.level==='focus' && state.surah===null && state.playing===null && audio===null",'background stops unauthorized non-target surah');
+  run("document.visibilityState='visible';resumeAudioSession()");
   // Opening a target and playing it requires no PIN; offline button hidden in child mode.
   run("store.set('text:114',Array.from({length:6},()=>({ar:'text',latin:'',id:''})))");
   await click('targetCard',{id:'114'});
   ok("state.surah.id===114 && $('btnSave').classList.contains('hidden') && !canManageDownloads()", 'child player exposes practice, not download controls');
   await click('btnAll');
   ok("!!state.playing && state.playing.idx===0 && store.get('lastPracticedTarget',0)===114",'child can play selected target');
+  run("document.visibilityState='hidden';suspendAudioSession()");
+  ok("state.level==='focus' && state.surah.id===114 && !!state.playing && !libraryAccessGranted",'authorized focus target plays while locked');
+  run("document.visibilityState='visible';resumeAudioSession()");
   run("stopAll();backHome()");
   await click('btnSheet');
   await run("submitParentPin('1234')");

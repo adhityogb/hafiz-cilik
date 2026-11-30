@@ -16,7 +16,7 @@ const REPEATS = [1, 3, 5, 10];
 const GAPS = [0, 1, 2, 4];
 const SPEEDS = [0.75, 0.9, 1, 1.15];
 const $ = id => document.getElementById(id);
-const RELEASE = '20261130ui15';
+const RELEASE = '20261130ui16';
 const TEXT_TIMEOUT_MS = 10000;
 const AUDIO_STALL_MS = 12000;
 const AUDIO_DOWNLOAD_TIMEOUT_MS = 15000;
@@ -115,6 +115,103 @@ let playbackGeneration = 0;
 let activeAudioUrl = '';
 let audioWatchdog = null;
 let audioAttempt = null;
+let mediaPaused = false;
+let pendingAudioStep = null;
+
+function backgroundAudio() {
+  return document.visibilityState === 'hidden' || sessionSuspended;
+}
+
+function setMediaPlaybackState(value) {
+  try { if (navigator.mediaSession) navigator.mediaSession.playbackState = value; } catch (error) {}
+}
+function releaseMediaSession() {
+  setMediaPlaybackState('none');
+  try { if (navigator.mediaSession) navigator.mediaSession.metadata = null; } catch (error) {}
+  try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (error) {}
+}
+function configureMediaSession() {
+  // Request media playback, never a recording or hidden silent keepalive.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (error) {}
+  const session = navigator.mediaSession;
+  if (!session || !state.surah || !state.playing) return;
+  const cur = state.playing;
+  const reciter = RECITERS.find(r => r.id === state.reciter);
+  try {
+    if (typeof MediaMetadata !== 'undefined') session.metadata = new MediaMetadata({
+      title: state.surah.name + ' · Ayat ' + (cur.idx + 1),
+      artist: reciter ? reciter.name : 'HafizKu',
+      album: cur.chain && cur.surahTarget > 1
+        ? 'HafizKu · Putaran ' + cur.surahRound + '/' + cur.surahTarget
+        : 'HafizKu',
+      artwork: [{src:new URL('./icons/icon-512-v5.png', location.href).href,sizes:'512x512',type:'image/png'}]
+    });
+  } catch (error) {}
+  for (const [action,handler] of [['play',resumeFromMediaControls],['pause',pauseForMediaControls],['stop',stopAll]]) {
+    try { session.setActionHandler(action,handler); } catch (error) {}
+  }
+  // The OS can expose play/pause/stop without adding navigation around PIN.
+  for (const action of ['nexttrack','previoustrack','seekbackward','seekforward','seekto']) {
+    try { session.setActionHandler(action,null); } catch (error) {}
+  }
+  setMediaPlaybackState(mediaPaused ? 'paused' : 'playing');
+}
+
+function stopWatchdogTimer() {
+  clearTimeout(audioWatchdog);
+  audioWatchdog = null;
+}
+
+function pauseForMediaControls() {
+  const cur = state.playing;
+  if (!cur) return;
+  mediaPaused = true;
+  clearTimeout(state.timer);
+  state.timer = null;
+  stopWatchdogTimer();
+  try { if (audio && !audio.paused) audio.pause(); } catch (error) {}
+  setMediaPlaybackState('paused');
+  updateAllBtn(cur.chain);
+  paintPlaying(cur.idx);
+  renderAudioProgress();
+}
+function resumeFromMediaControls() {
+  const cur = state.playing;
+  if (!cur || !canOpenSurah(state.surah)) return;
+  if (!mediaPaused && audio && !audio.paused && !pendingAudioStep) return;
+  mediaPaused = false;
+  configureMediaSession();
+  updateAllBtn(cur.chain);
+  paintPlaying(cur.idx);
+  if (pendingAudioStep) { runPendingAudioStep(); return; }
+  if (audio && audio.ended && audioAttempt) { onEnded(); return; }
+  if (!audio || !audioAttempt) { start(cur.idx,cur.sourceIndex); return; }
+  const generation = ++playbackGeneration;
+  armAudioWatchdog(audio,generation,cur.idx);
+  try {
+    const promise = audio.play();
+    if (promise && promise.catch) promise.catch(error=>handlePlayFailure(error,generation,cur.idx));
+  } catch (error) { handlePlayFailure(error,generation,cur.idx); }
+  renderAudioProgress();
+}
+function onNativePause(event) {
+  // Ignore stop/source-change and natural end events, which are handled separately.
+  if (event.currentTarget !== audio || !audio || !audio.paused || audio.ended ||
+      !state.playing || mediaPaused || pendingAudioStep || !audioAttempt) return;
+  if (Number.isFinite(audio.duration) && audio.currentTime >= audio.duration - .04) return;
+  pauseForMediaControls();
+}
+function onNativePlaying(event) {
+  if (event.currentTarget !== audio || !state.playing || pendingAudioStep || audio.paused) return;
+  if (mediaPaused) {
+    mediaPaused = false;
+    armAudioWatchdog(audio,playbackGeneration,state.playing.idx);
+    updateAllBtn(state.playing.chain);
+    paintPlaying(state.playing.idx);
+  }
+  setMediaPlaybackState('playing');
+  renderAudioProgress();
+}
 
 function everyAyahFolder(reciter) {
   const folders = AUDIO_CONFIG.everyayah.folders;
@@ -149,6 +246,8 @@ function makeAudio() {
   ['timeupdate', 'loadedmetadata', 'durationchange'].forEach(type => audio.addEventListener(type, renderAudioProgress));
   audio.addEventListener('error', onMediaError);
   audio.addEventListener('stalled', onMediaStalled);
+  audio.addEventListener('pause', onNativePause);
+  audio.addEventListener('playing', onNativePlaying);
   return audio;
 }
 
@@ -167,8 +266,7 @@ function audioDiagnostics(reason, error) {
 }
 
 function clearAudioWatchdog() {
-  clearTimeout(audioWatchdog);
-  audioWatchdog = null;
+  stopWatchdogTimer();
   audioAttempt = null;
 }
 
@@ -180,7 +278,7 @@ function armAudioWatchdog(element, generation, idx) {
   const tick = () => {
     if (audioAttempt !== attempt || generation !== playbackGeneration ||
         audio !== element || !state.playing || state.playing.idx !== idx) return;
-    if (document.visibilityState === 'hidden') { clearAudioWatchdog(); return; }
+    if (backgroundAudio() || mediaPaused) { stopWatchdogTimer(); return; }
     const position = Number(element.currentTime) || 0;
     if (position > attempt.position + .02) {
       attempt.position = position;
@@ -192,7 +290,7 @@ function armAudioWatchdog(element, generation, idx) {
     }
     audioWatchdog = setTimeout(tick, 1000);
   };
-  audioWatchdog = setTimeout(tick, 1000);
+  if (!backgroundAudio() && !mediaPaused) audioWatchdog = setTimeout(tick, 1000);
 }
 
 function onMediaError(event) {
@@ -213,6 +311,8 @@ function disposeAudio() {
   ['timeupdate', 'loadedmetadata', 'durationchange'].forEach(type => element.removeEventListener(type, renderAudioProgress));
   element.removeEventListener('error', onMediaError);
   element.removeEventListener('stalled', onMediaStalled);
+  element.removeEventListener('pause', onNativePause);
+  element.removeEventListener('playing', onNativePlaying);
   try { element.pause(); } catch (error) {}
 }
 
@@ -1000,7 +1100,7 @@ function renderSky() {
 function addStar(n) {
   state.stars += n;
   store.set('stars', state.stars);
-  renderSky();
+  if (!sessionSuspended) renderSky();
   if (state.stars > 0 && state.stars % SKY_SLOTS === 0) toast('Langitmu penuh bintang! Masyaallah');
 }
 
@@ -1060,7 +1160,7 @@ function surahSaved(s) {
 // No representations of Allah, angels, prophets, or complete humans/animals.
 const SURAH_ART_THEMES = Object.freeze({"1":"garden","78":"sky","79":"garden","80":"garden","81":"sun","82":"sky","83":"dawn","84":"sky","85":"dusk","86":"night","87":"garden","88":"sky","89":"dawn","90":"garden","91":"sun","92":"night","93":"sun","94":"garden","95":"garden","96":"sky","97":"night","98":"sky","99":"dusk","100":"dawn","101":"dawn","102":"sun","103":"garden","104":"garden","105":"dusk","106":"dawn","107":"garden","108":"sky","109":"sky","110":"garden","111":"sun","112":"dusk","113":"dawn","114":"night"});
 // One unique illustration for Al-Fatihah and every surah in Juz 30.
-function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui15'; }
+function surahArt(s) { return './icons/surah-unique/' + String(s.id).padStart(3, '0') + (s.id === 1 ? '.svg' : '.webp') + '?v=20261130ui16'; }
 function surahTheme(s) { return SURAH_ART_THEMES[s.id] || s.sky; }
 let homeFilter = 'all';
 let homeNav = 'home';
@@ -1375,7 +1475,7 @@ function paintPlaying(i) {
   const el = $('ayah' + i);
   if (el) el.classList.add('is-on');
   const cue = cueOf(i);
-  if (cue) cue.innerHTML = icon('i-pause');
+  if (cue) cue.innerHTML = icon(mediaPaused ? 'i-play' : 'i-pause');
   paintRepeat(i);
 }
 
@@ -1389,7 +1489,7 @@ function paintRepeat(i) {
       Array.from({ length: Math.min(target, 10) }, (_, k) => `<i class="${k < rep ? 'on' : ''}"></i>`).join('') +
       '</span>';
   }
-  st.innerHTML = `Sedang dibaca · ulangan ${rep}/${target}${dots}`;
+  st.innerHTML = `${mediaPaused ? 'Dijeda' : 'Sedang dibaca'} · ulangan ${rep}/${target}${dots}`;
 }
 
 function clearPaint(i) {
@@ -1414,7 +1514,7 @@ function renderAudioProgress() {
   const time = format(seconds), length = format(duration);
   const cur = state.playing;
   const label = active
-    ? (cur.chain && cur.surahTarget > 1 ? 'Surah ' + cur.surahRound + '/' + cur.surahTarget + ' · ' : '') +
+    ? (mediaPaused ? 'Dijeda · ' : '') + (cur.chain && cur.surahTarget > 1 ? 'Surah ' + cur.surahRound + '/' + cur.surahTarget + ' · ' : '') +
       'Ayat ' + (cur.idx + 1) + ' · Ulang ' + cur.rep + '/' + cur.target
     : 'Progres ayat';
   if ($('audioTime').textContent !== time) $('audioTime').textContent = time;
@@ -1425,24 +1525,36 @@ function stopAll() {
   clearAudioWatchdog();
   clearTimeout(state.timer);
   state.timer = null;
+  pendingAudioStep = null;
   playbackGeneration++;
+  const cur = state.playing;
+  state.playing = null;
+  mediaPaused = false;
+  if (cur) clearPaint(cur.idx);
   if (audio) {
     try { audio.pause(); } catch (error) {}
     try { if (Number.isFinite(audio.duration)) audio.currentTime = 0; } catch (error) {}
   }
-  if (state.playing) { clearPaint(state.playing.idx); state.playing = null; }
+  releaseMediaSession();
   updateAllBtn(false);
   renderAudioProgress();
 }
 
 function playAyah(idx, chain, cycle = null) {
-  if (sessionSuspended || !canOpenSurah(state.surah) || !Number.isInteger(idx) || !state.verses[idx]) return;
+  // Only the internal continuation can advance a hidden session. New UI
+  // playback requests still require a visible page and authorized surah.
+  if ((sessionSuspended && !(chain && cycle)) || !canOpenSurah(state.surah) || !Number.isInteger(idx) || !state.verses[idx]) return;
   if (state.focus.has(state.surah.id) && +store.get('lastPracticedTarget', 0) !== state.surah.id) store.set('lastPracticedTarget', state.surah.id);
-  if (state.playing && state.playing.idx === idx && !chain) { stopAll(); return; }
+  if (state.playing && state.playing.idx === idx && !chain) {
+    if (mediaPaused) resumeFromMediaControls(); else stopAll();
+    return;
+  }
   const wasChain = chain === undefined ? (state.playing ? state.playing.chain : false) : chain;
   clearAudioWatchdog();
   clearTimeout(state.timer);
   state.timer = null;
+  pendingAudioStep = null;
+  mediaPaused = false;
   if (state.playing) clearPaint(state.playing.idx);
 
   // A full-surah repeat count is fixed for this playback session. A new
@@ -1457,7 +1569,7 @@ function playAyah(idx, chain, cycle = null) {
 
 function start(idx, sourceIndex = 0) {
   const cur = state.playing;
-  if (!cur || cur.idx !== idx || !state.surah || !state.verses[idx]) return;
+  if (!cur || cur.idx !== idx || !canOpenSurah(state.surah) || !state.verses[idx] || mediaPaused) return;
   const a = makeAudio();
   const sources = audioCandidates(state.surah.id, state.verses[idx].no);
   const safeIndex = Math.min(sourceIndex, sources.length - 1);
@@ -1469,6 +1581,7 @@ function start(idx, sourceIndex = 0) {
     if (a.src !== source) a.src = source;
     else { try { a.currentTime = 0; } catch (error) {} }
     a.playbackRate = state.speed;
+    configureMediaSession();
     armAudioWatchdog(a, generation, idx);
     renderAudioProgress();
     // play() remains in the tap call stack; do not await cache or network first.
@@ -1478,12 +1591,12 @@ function start(idx, sourceIndex = 0) {
 }
 
 function handlePlayFailure(error, generation, idx) {
-  if (generation !== playbackGeneration || !state.playing || state.playing.idx !== idx) return;
+  if (generation !== playbackGeneration || !state.playing || state.playing.idx !== idx || mediaPaused) return;
   audioDiagnostics('play() ditolak', error);
   if (error && error.name === 'NotAllowedError') {
-    stopAll();
+    pauseForMediaControls();
     const status = statusOf(idx);
-    if (status) status.textContent = 'Ketuk ayat sekali lagi untuk memulai suara';
+    if (status) status.textContent = 'Ketuk untuk melanjutkan suara';
   } else if (!error || error.name !== 'AbortError') {
     onAudioError(error, generation);
   }
@@ -1491,17 +1604,26 @@ function handlePlayFailure(error, generation, idx) {
   // will recover it; intentionally cancelled attempts have another generation.
 }
 
+function runPendingAudioStep() {
+  const step = pendingAudioStep;
+  if (!step || mediaPaused) return;
+  clearTimeout(state.timer);
+  state.timer = null;
+  pendingAudioStep = null;
+  if (state.playing === step.cur && canOpenSurah(state.surah)) step.action();
+}
 function scheduleAudio(cur, action, delay) {
-  state.timer = setTimeout(() => {
-    state.timer = null;
-    if (state.playing === cur) action();
-  }, delay);
+  pendingAudioStep = {cur,action};
+  // A locked iOS page may suspend JS as soon as the current audio ends.
+  // Continue immediately in the background rather than waiting on a timer.
+  if (backgroundAudio()) { runPendingAudioStep(); return; }
+  state.timer = setTimeout(runPendingAudioStep,delay);
 }
 
 function onEnded(event) {
   if (event && (event.currentTarget !== audio || !audio || !audio.ended)) return;
   const cur = state.playing;
-  if (!cur || state.timer !== null || !audioAttempt) return;
+  if (!cur || pendingAudioStep || mediaPaused || !audioAttempt || !canOpenSurah(state.surah)) return;
   clearAudioWatchdog();
   const gapMs = state.gap * 1000;
 
@@ -1543,7 +1665,7 @@ function onEnded(event) {
 
 function onAudioError(error, generation = playbackGeneration) {
   const cur = state.playing;
-  if (generation !== playbackGeneration || !cur || !state.surah || !state.verses[cur.idx] || state.timer !== null) return;
+  if (generation !== playbackGeneration || !cur || !canOpenSurah(state.surah) || !state.verses[cur.idx] || pendingAudioStep || mediaPaused) return;
   clearAudioWatchdog();
   audioDiagnostics('media gagal', error);
   const idx = cur.idx;
@@ -1562,15 +1684,19 @@ function onAudioError(error, generation = playbackGeneration) {
 }
 
 function toggleAll() {
-  if (state.playing && state.playing.chain) { stopAll(); return; }
+  if (state.playing && state.playing.chain) {
+    if (mediaPaused) resumeFromMediaControls(); else stopAll();
+    return;
+  }
   playAyah(0, true);
 }
 
 function updateAllBtn(on) {
   const b = $('btnAll');
-  b.className = 'btn btn--big ' + (on ? 'btn--stop' : 'btn--go');
-  b.querySelector('use').setAttribute('href', on ? '#i-stop' : '#i-play');
-  $('btnAllText').textContent = on ? 'Berhenti' : 'Putar semua';
+  const paused = on && mediaPaused;
+  b.className = 'btn btn--big ' + (on && !paused ? 'btn--stop' : 'btn--go');
+  b.querySelector('use').setAttribute('href', on && !paused ? '#i-stop' : '#i-play');
+  $('btnAllText').textContent = paused ? 'Lanjutkan' : on ? 'Berhenti' : 'Putar semua';
 }
 
 function markHafal(id) {
@@ -1578,7 +1704,7 @@ function markHafal(id) {
   if (set.has(id)) return;
   set.add(id);
   store.set('hafal', Array.from(set));
-  renderGrid();
+  if (!sessionSuspended) renderGrid();
 }
 
 /* ---------- simpan audio untuk dipakai tanpa internet ---------- */
@@ -2116,34 +2242,70 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('offline', () => toast('Tanpa internet — surah yang sudah disimpan tetap bisa diputar'));
 let sessionSuspended = false;
-function suspendAudioSession() {
-  if (sessionSuspended) return;
+function suspendAudioSession(leavingPage = false) {
+  if (sessionSuspended) {
+    if (leavingPage) { stopAll(); disposeAudio(); }
+    return;
+  }
   sessionSuspended = true;
   cancelTextLoad();
   cancelSave();
   cancelSavedScan();
-  if (state.playing) stopAll();
-  disposeAudio();
   if (!$('sheet').classList.contains('hidden')) closeSheet(false);
   if (!$('parentGate').classList.contains('hidden') && parentGateState.nativeVerification === null) closeParentGate(false);
   if (!$('installSheet').classList.contains('hidden')) $('installSheet').classList.add('hidden');
-  // No temporary library permission survives app suspension.
+
+  // Security remains independent of playback. A temporary parent library
+  // visit expires on lock/background, and non-target audio cannot continue.
   libraryAccessGranted = false;
   if (focusModeEnabled()) {
-    if (state.level !== 'focus') activateLevel('focus');
-    else if (state.surah && !canOpenSurah(state.surah)) backHome();
+    if (state.level !== 'focus') {
+      state.level = 'focus';
+      store.set('level','focus');
+      resetHomeFilters('focus');
+      $('levelPanel').open = false;
+      renderLevels();
+    }
+    if (state.surah && !canOpenSurah(state.surah)) backHome();
     renderGrid();
     updateSaveBtn();
+  }
+  if (leavingPage || !state.playing || !canOpenSurah(state.surah)) {
+    stopAll();
+    disposeAudio();
+    return;
+  }
+  // Preserve the media element, repeat counters, and ended/error identity.
+  // Only stop the foreground stall timer; never clear audioAttempt here.
+  stopWatchdogTimer();
+  if (!mediaPaused) {
+    if (pendingAudioStep) runPendingAudioStep();
+    else if (audio && audio.ended && audioAttempt) onEnded();
   }
 }
 function resumeAudioSession() {
   if (document.visibilityState === 'hidden' || !sessionSuspended) return;
   sessionSuspended = false;
-  // Never autoplay after iOS suspension: restore controls, then wait for a tap.
-  stopAll();
-  disposeAudio();
   resetSaveMeter();
   updateSaveBtn();
+  if (state.playing && canOpenSurah(state.surah)) {
+    if (!mediaPaused) {
+      if (pendingAudioStep) runPendingAudioStep();
+      else if (audio && audio.ended && audioAttempt) onEnded();
+      else if (audio && !audio.paused) armAudioWatchdog(audio,playbackGeneration,state.playing.idx);
+      else pauseForMediaControls();
+    }
+    if (state.playing) {
+      paintPlaying(state.playing.idx);
+      updateAllBtn(state.playing.chain);
+    }
+    renderAudioProgress();
+  } else {
+    stopAll();
+    disposeAudio();
+  }
+  renderSky();
+  renderGrid();
   if (state.surah && !$('viewSurah').classList.contains('hidden')) {
     if (!textIsComplete(state.verses, state.surah)) loadText(state.surah);
     else setTextStatus('');
@@ -2151,7 +2313,8 @@ function resumeAudioSession() {
   if (savedNeedsRefresh) refreshSaved();
   refreshInstallOffer();
 }
-window.addEventListener('pagehide', suspendAudioSession);
+// Actual navigation/closing still stops audio. Screen lock is visibilitychange.
+window.addEventListener('pagehide', () => suspendAudioSession(true));
 window.addEventListener('pageshow', resumeAudioSession);
 window.addEventListener('focus', resumeAudioSession);
 document.addEventListener('visibilitychange', () => {
