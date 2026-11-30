@@ -116,7 +116,7 @@ function ok(code,label){assert.ok(run(code),label);console.log('PASS '+label);}
   ok("state.level==='focus' && $('homeTitle').textContent==='Hafalanku' && $('browseTools').classList.contains('hidden')",'practice page is separate');
   ok("nextPracticeTarget(new Set([114])).id===113",'continue prioritizes unfinished target');
   run("homeFilter='offline';homeQuery='110';renderGrid()");
-  ok("([...$('grid').innerHTML.matchAll(/data-id=\"(\d+)\"/g)].map(m=>+m[1])).sort().join(',')==='113,114'",'practice ignores stale search and offline filters');
+  ok("($('grid').innerHTML.match(/data-id=/g)||[]).length===2 && $('grid').innerHTML.includes('data-id=\"113\"') && $('grid').innerHTML.includes('data-id=\"114\"')",'practice ignores stale search and offline filters');
   await click('navSurah',{nav:'home'});
   ok("state.level==='all' && !libraryAccessGranted",'free mode library does not need a grant');
   await click('btnSheet');
