@@ -95,7 +95,12 @@ jobs:
           # iOS regression: global touch/gesture preventDefault can swallow button clicks.
           assert "document.addEventListener('touchmove'" not in app, 'global touchmove blocker returned'
           assert "document.addEventListener('touchend'" not in app, 'global touchend blocker returned'
-          assert "document.addEventListener('gesturestart'" not in app, 'global gesture blocker returned'
+          # Explicitly allow only the narrow two-finger zoom handler, not blanket touch blockers.
+          assert "document.addEventListener('gesturestart', preventPinchGesture" in app
+          assert "document.addEventListener('gesturechange', preventPinchGesture" in app
+          assert "event.touches.length > 1" in app
+          assert "document.addEventListener('touchstart', preventMultiTouchZoom" in app
+          assert "preventMultiTouchZoom" in app and 'preventContentSelection' in app
           # PIN gates navigation only while the parent explicitly enables focus mode.
           assert "focusModeEnabled() && !libraryAccessGranted && levelKey !== 'focus'" in app
           assert "if (levelKey === 'focus') libraryAccessGranted = false;" in app

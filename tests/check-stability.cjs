@@ -186,6 +186,7 @@ function ok(code,label){assert.ok(run(code),label);console.log('PASS '+label);}
   ok("focusModeEnabled() && state.level==='focus' && !libraryAccessGranted",'focus can be re-enabled with existing PIN');
   ok("(()=>{let n=0;const e={cancelable:true,touches:[{}],preventDefault(){n++}};preventMultiTouchZoom(e);return n===0})()",'single-finger touch remains native');
   ok("(()=>{let n=0;const e={cancelable:true,touches:[{},{}],preventDefault(){n++}};preventMultiTouchZoom(e);return n===1})()",'pinch touch is blocked');
+  ok("(()=>{let n=0;preventPinchGesture({cancelable:true,preventDefault(){n++}});preventPinchGesture({cancelable:false,preventDefault(){n++}});return n===1})()",'Safari multi-touch gesture cancellation is bounded');
   ok("(()=>{let n=0;preventContentSelection({target:{closest:()=>null},cancelable:true,preventDefault(){n++}});return n===1})()",'content selection is blocked');
   ok("(()=>{let n=0;preventContentSelection({target:{closest:()=>({})},cancelable:true,preventDefault(){n++}});return n===0})()",'input editing is retained');
   run("stopAll();disposeAudio();cancelTextLoad();cancelSavedScan();clearTimeout(toast._t)");
