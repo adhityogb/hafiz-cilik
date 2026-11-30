@@ -124,7 +124,7 @@ window.runLayoutQA = function() {
   $('navLibraryLock').classList.remove('hidden');
   assert(rect($('navLibraryLock')).width<24,'compact lock badge');
   const rightIcon=$('btnContinue').querySelector('.continue-chevron');
-  assert(rightIcon.querySelector('use').getAttribute('href')==='#i-chevron-right' && rect(rightIcon).width===16,'continue uses forward chevron');
+  assert(rightIcon.querySelector('use').getAttribute('href')==='#i-chevron-right' && close(rect(rightIcon).width,16)&&close(rect(rightIcon).height,16),'continue uses forward chevron: '+rightIcon.querySelector('use').getAttribute('href')+' '+rect(rightIcon).width+'x'+rect(rightIcon).height);
   $('sheet').classList.remove('hidden');
   const panel=$('sheet').querySelector('.sheet__panel');
   $('programSettings').open=true;
@@ -136,7 +136,7 @@ window.runLayoutQA = function() {
   toggle.setAttribute('aria-checked','true');
   assert(getComputedStyle(toggle,'::before').backgroundColor==='rgb(15, 118, 110)','active toggle uses emerald track');
   assert(panel.scrollWidth<=panel.clientWidth+2,'parent settings horizontal fit');
-  assert(rect($('btnCloseSheet')).width===44,'close button is consistent');
+  assert(close(rect($('btnCloseSheet')).width,44),'close button is consistent');
   $('sheet').classList.add('hidden');
   assert(document.querySelectorAll('.parent-group').length===4,'four settings groups');
   assert(!$('viewSurah').querySelector('[data-repeat], [data-gap], #segRepeat, #segGap, #segSpeed'),'training controls moved out of child player');

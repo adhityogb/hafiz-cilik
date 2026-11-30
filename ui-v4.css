@@ -269,3 +269,6 @@ button:focus-visible,summary:focus-visible{outline:2px solid #0F766E;outline-off
 .install-banner__close{width:44px;height:44px;padding:0;display:grid;place-items:center;flex:none}.install-banner__close .ico{width:19px;height:19px}
 @media(max-width:350px){.detail-brand .detail-mark{width:25px;height:25px}.detail-brand .detail-wordmark{width:60px;max-width:60px}.detail-heading>span:not(.detail-brand){font-size:.8rem}.dock .nav-btn{font-size:.7rem}#playerBar .btn{font-size:.77rem;gap:5px;padding:8px 5px}#playerBar .btn .ico{width:19px;height:19px}.browse-tools #levelCurrent{font-size:.71rem}.parent-group .focus-opt{grid-template-columns:25px minmax(0,1fr) 15px;gap:4px}.parent-group .focus-opt>span{width:24px;height:26px}.parent-group .focus-opt b{font-size:.75rem}}
 @media(prefers-reduced-motion:reduce){#sheet button.switch>span{transition:none}}
+
+/* Keep navigation arrows in an explicit box regardless of inherited icon rules. */
+#btnContinue>svg.continue-chevron{width:16px;height:16px;min-width:16px;max-width:16px;min-height:16px;max-height:16px;box-sizing:border-box;padding:0;border:0;transform:none;flex:0 0 16px}

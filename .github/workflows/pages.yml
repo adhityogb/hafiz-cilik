@@ -25,8 +25,7 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check Pillow==11.3.0
           python3 tests/import-surah-pack.py
-          # Do not publish a redundant ZIP; the source commit retains it.
-          rm HafizKu_37_Icons_384px.zip
+          # Keep the approved source archive until the runtime-only build finishes.
 
       - name: Verify JavaScript
         run: |
@@ -171,13 +170,16 @@ jobs:
       - name: Test responsive surah layout in Chromium
         run: python3 tests/check-layout.py
 
+      - name: Build verified static release
+        run: python3 tests/build-cloudflare.py
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
 
   deploy:
     environment:
